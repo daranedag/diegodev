@@ -2,6 +2,7 @@ import type { NextConfig } from 'next';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { isIndexable, PRIVATE_PATHS, previewPageRedirects } from './src/lib/site-policy.mjs';
+import { securityHeaders } from './src/lib/security-policy.mjs';
 
 // Local preview values override old environment values; never put secrets in nextConfig.env.
 const localFile = '.env.neon-preview.local';
@@ -31,12 +32,7 @@ const nextConfig: NextConfig = {
             {
                 source: '/:path*',
                 headers: [
-                    { key: 'X-Content-Type-Options', value: 'nosniff' },
-                    { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-                    { key: 'X-Frame-Options', value: 'DENY' },
-                    { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-                    // Incremental CSP: do not break Next hydration, Google OAuth or sanitized video embeds.
-                    { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'" },
+                    ...securityHeaders(process.env),
                     ...(!isIndexable(process.env) ? [noIndex] : []),
                 ],
             },

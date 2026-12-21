@@ -46,7 +46,6 @@
         "react-lazy-load-image-component": "^1.6.3",
         "react-paginate": "^8.3.0",
         "react-router-dom": "^7.18.5",
-        "rehype-raw": "^7.0.0",
         "stream-json": "^3.7.0"
     },
     "devDependencies": {

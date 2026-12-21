@@ -1,11 +1,12 @@
 import { ApiError } from './auth';
+import { isJsonContentType } from '../lib/security-policy.mjs';
 
 export function json(body: unknown, status = 200) {
     return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function readJson(request: Request, max = 1024 * 1024) {
-    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) throw new ApiError(415, 'JSON required');
+    if (!isJsonContentType(request.headers.get('content-type'))) throw new ApiError(415, 'JSON required');
     if (Number(request.headers.get('content-length') || 0) > max) throw new ApiError(413, 'Request too large');
     const reader = request.body?.getReader();
     if (!reader) throw new ApiError(400, 'Request body required');

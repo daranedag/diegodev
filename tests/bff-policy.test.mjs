@@ -4,6 +4,25 @@ import { validateOperation as validate } from '../src/server/data-policy.mjs';
 import { PREVIEW_ORIGIN, previewPageRedirects, safeHttpUrl, validateSocialSignIn } from '../src/lib/site-policy.mjs';
 import { validateNeonEnvironment } from '../src/server/neon-environment.mjs';
 import { BLOG_PAGE_SIZE, initialBlogOperation, matchingBlogSeed } from '../src/lib/blog-list.mjs';
+import { ENFORCED_CSP, REPORT_ONLY_CSP, securityHeaders, isJsonContentType } from '../src/lib/security-policy.mjs';
+
+test('strict CSP candidate is observational and never replaces current enforcement', () => {
+    for (const env of [{ NODE_ENV: 'production', VERCEL_ENV: 'production' }, { NODE_ENV: 'production', VERCEL_ENV: 'preview' }]) {
+        const headers = securityHeaders(env);
+        assert.equal(headers.find(h => h.key === 'Content-Security-Policy').value, ENFORCED_CSP);
+        assert.equal(headers.find(h => h.key === 'Content-Security-Policy-Report-Only').value, REPORT_ONLY_CSP);
+        assert.ok(REPORT_ONLY_CSP.includes("script-src 'self'"));
+        assert.ok(REPORT_ONLY_CSP.includes('frame-src https://www.youtube.com https://youtube.com https://player.vimeo.com'));
+        assert.ok(!REPORT_ONLY_CSP.includes('report-uri') && !REPORT_ONLY_CSP.includes('report-to'));
+        assert.equal(headers.find(h => h.key === 'X-Frame-Options').value, 'DENY');
+    }
+    assert.ok(!securityHeaders({ NODE_ENV: 'development' }).some(h => h.key.endsWith('Report-Only')));
+});
+
+test('BFF requires the actual JSON media type, accepting optional charset', () => {
+    for (const value of ['application/json', 'application/json; charset=utf-8', 'Application/JSON; charset=UTF-8']) assert.ok(isJsonContentType(value));
+    for (const value of [null, '', 'application/jsonp', 'application/json-extra', 'text/plain', 'application/x-www-form-urlencoded']) assert.equal(isJsonContentType(value), false);
+});
 
 const neonEnv = (branch, vercelEnv) => {
     const endpoint = branch === 'production' ? 'ep-gentle-dust-b6l5zsae' : 'ep-crimson-wave-b6nx0i2s';
