@@ -1,6 +1,9 @@
-import { createAuthClient } from '@neon/neon-js/auth/next';
-
-let authClient;
+let authClientPromise;
+function getAuthClient() {
+    return authClientPromise ??= import('@neon/neon-js/auth/next')
+        .then(({ createAuthClient }) => createAuthClient())
+        .catch(error => { authClientPromise = undefined; throw error; });
+}
 async function request(resource, descriptor) {
     try {
         const response = await fetch(`/api/data/${encodeURIComponent(resource)}`, {
@@ -30,7 +33,11 @@ class Query {
 }
 
 export const neon = {
-    get auth() { return authClient ??= createAuthClient(); },
+    auth: {
+        getSession: async () => (await getAuthClient()).getSession(),
+        signIn: { social: async options => (await getAuthClient()).signIn.social(options) },
+        signOut: async () => (await getAuthClient()).signOut(),
+    },
     from: resource => new Query(resource),
     rpc: (resource, payload = {}) => request(resource, { op: 'rpc', payload }),
     analyzeDeck: async payload => {

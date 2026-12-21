@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateOperation as validate } from '../src/server/data-policy.mjs';
+import { safeHttpUrl, validateSocialSignIn } from '../src/lib/site-policy.mjs';
 const id = '12345678-1234-1234-1234-123456789abc';
 const eq = (field, value) => ({ op: 'eq', field, value });
 const blogFields = 'id,slug,cover_image_url,published_at,views_count,reading_time_minutes,blog_post_translations!inner(title,excerpt,content,meta_description)';
@@ -41,4 +42,30 @@ test('MTG result accepts numeric tier, history relation, and bounded paging', ()
     assert.equal(q.payload.tier_detected,2);
     assert.equal(validate('mtg_analysis_runs',{op:'select',select:'id,mtg_user_decks(name)',limit:12}).params.get('limit'),'12');
     assert.throws(() => validate('mtg_analysis_runs',{op:'select',limit:10001}));
+});
+
+test('saved URLs accept only HTTP(S) without embedded credentials', () => {
+    for (const url of ['javascript:alert(1)', 'data:text/html,<b>test</b>', '//example.org', 'https://user:password@example.org']) {
+        assert.equal(safeHttpUrl(url), null);
+        assert.throws(() => validate('places',{op:'update',payload:{website:url},filters:[eq('id',id)]}));
+    }
+    assert.equal(validate('places',{op:'update',payload:{website:'https://example.org',google_maps_url:null},filters:[eq('id',id)]}).payload.website, 'https://example.org');
+});
+
+test('Google OAuth is bounded to the application origin', () => {
+    const origin = 'https://preview.example.org';
+    assert.ok(validateSocialSignIn({provider:'google',callbackURL:origin+'/kanban'},origin));
+    assert.ok(validateSocialSignIn({provider:'google',callbackURL:'/kanban'},origin));
+    for (const body of [
+        {provider:'github'}, {provider:'google',idToken:{}},
+        {provider:'google',callbackURL:'https://other.example.org'},
+        {provider:'google',callbackURL:'//other.example.org'},
+        {provider:'google',errorCallbackURL:'https://other.example.org'},
+        {provider:'google',newUserCallbackURL:'javascript:alert(1)'},
+    ]) assert.equal(validateSocialSignIn(body,origin), false);
+});
+
+test('unpaginated public blog reads are bounded', () => {
+    const q = validate('blog_posts', {op:'select',select:blogFields,filters:[eq('blog_post_translations.language_code','es')]});
+    assert.equal(q.params.get('limit'), '100');
 });

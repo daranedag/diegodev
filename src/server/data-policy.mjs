@@ -1,4 +1,5 @@
 // Fixed application resources, projections, filters and writable fields.
+import { safeHttpUrl } from '../lib/site-policy.mjs';
 const list = s => s.split(',');
 const specs = {
     blog_posts: { read: true, fields: [], filters: ['id','slug','status','blog_post_translations.language_code','blog_post_tags.blog_tags.slug'], order: ['published_at'] },
@@ -39,6 +40,7 @@ function validField(key, value) {
     if (key === 'color') return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
     if (key === 'priority') return ['low','medium','high'].includes(value);
     if (key === 'type') return ['restaurant','bar','cafe','otro'].includes(value);
+    if (key === 'website' || key === 'google_maps_url') return value === null || (typeof value === 'string' && value.length <= 10000 && safeHttpUrl(value) !== null);
     if (key === 'due_date' || key === 'visited_date') return value === null || (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value));
     if (key === 'deck_hash') return filterValue(key, value);
     if (key === 'status') return value === 'completed';
@@ -108,7 +110,7 @@ export function validateOperation(resource, body) {
     } else if (body.limit !== undefined) {
         if (mutation || !integer(body.limit,1,100)) fail();
         params.set('limit',String(body.limit));
-    } else if (!mutation) params.set('limit','1000');
+    } else if (!mutation) params.set('limit', resource === 'blog_posts' ? '100' : '1000');
     let payload;
     if (op === 'insert' || op === 'update') {
         const input = op === 'insert' && Array.isArray(body.payload) && body.payload.length === 1 ? body.payload[0] : body.payload;

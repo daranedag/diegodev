@@ -5,7 +5,7 @@ import { validateOperation } from './data-policy.mjs';
 async function upstream(path: string, token: string, method: string, params: URLSearchParams, payload?: unknown, count = false, mutation = false) {
     const { dataUrl } = neonConfig();
     const response = await fetch(`${dataUrl}/${path}?${params}`, {
-        method, cache: 'no-store', signal: AbortSignal.timeout(15_000),
+        method, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15_000),
         headers: {
             Authorization: `Bearer ${token}`, apikey: await anonymousToken(),
             Accept: 'application/json', 'Content-Type': 'application/json',

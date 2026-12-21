@@ -1,7 +1,7 @@
 import WebsitePreview from './WebsitePreview';
-import ideaGarden from '../../../assets/img/ideaGarden.png';
-import chilcos from '../../../assets/img/chilcos.png';
-import bibleBff from '../../../assets/img/biblebff.png';
+import ideaGarden from '../../../assets/img/ideaGarden-web.jpg';
+import chilcos from '../../../assets/img/chilcos-web.jpg';
+import bibleBff from '../../../assets/img/biblebff-web.jpg';
 
 const localPreviews = { project1: ideaGarden, project2: chilcos, project3: bibleBff };
 

@@ -1,4 +1,4 @@
-import FotoProfile from '../../../assets/img/perfilNuevo.png';
+import FotoProfile from '../../../assets/img/perfilNuevo-web.jpg';
 import { useTranslation } from 'react-i18next';
 import { MapPinIcon, ArrowRightIcon, EnvelopeIcon, ArrowUpRightIcon } from '@heroicons/react/24/outline';
 import { Link } from '@/navigation';

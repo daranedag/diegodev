@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import PropTypes from 'prop-types';
+import { ChartBarIcon } from '@heroicons/react/24/outline';
+import { LoadingState } from '../ui';
 
 // ── Style maps ────────────────────────────────────────────────────────────────
 
@@ -113,6 +115,9 @@ function buildDeckComparison(rawDecklist, recommendations = []) {
 }
 
 function InfoTooltip({ text, align = 'center' }) {
+    const { t } = useTranslation();
+    const id = useId();
+    const [visible, setVisible] = useState(false);
     const posClass =
         align === 'left'
             ? 'left-0 -translate-x-0'
@@ -120,11 +125,14 @@ function InfoTooltip({ text, align = 'center' }) {
                 ? 'right-0 translate-x-0'
                 : 'left-1/2 -translate-x-1/2';
     return (
-        <span className="relative group inline-flex items-center ml-1 align-middle">
-            <span className="w-3.5 h-3.5 rounded-full border border-gray-400 dark:border-gray-500 text-gray-400 dark:text-gray-500 text-[9px] flex items-center justify-center cursor-default select-none leading-none">
+        <span className="relative inline-flex items-center ml-1 align-middle" onMouseEnter={() => setVisible(true)} onMouseLeave={event => { if (!event.currentTarget.contains(document.activeElement)) setVisible(false); }}>
+            <button type="button" aria-label={t('mtg.analysis.moreInfo')} aria-describedby={id}
+                onFocus={() => setVisible(true)} onBlur={() => setVisible(false)} onClick={() => setVisible(true)}
+                onKeyDown={event => { if (event.key === 'Escape') setVisible(false); }}
+                className="min-h-7 min-w-7 rounded-full text-muted hover:text-brand font-semibold text-xs flex items-center justify-center">
                 i
-            </span>
-            <span className={`absolute bottom-full mb-2 w-48 bg-gray-900 dark:bg-gray-700 text-white text-xs rounded-lg px-2.5 py-1.5 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-20 text-left leading-snug shadow-xl whitespace-normal ${posClass}`}>
+            </button>
+            <span id={id} role="tooltip" hidden={!visible} className={`mtg-info-tooltip absolute bottom-full mb-2 w-48 max-w-[calc(100vw-2rem)] bg-gray-900 dark:bg-gray-700 text-white text-xs rounded-lg px-2.5 py-1.5 z-20 text-left leading-snug shadow-xl whitespace-normal ${posClass}`}>
                 {text}
                 <span className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900 dark:border-t-gray-700" />
             </span>
@@ -182,7 +190,9 @@ function CardMarketTooltip({ cardName, marketData, t }) {
         <span className="relative inline-flex max-w-full">
             <button
                 type="button"
-                onClick={() => setOpen((value) => !value)}
+                onClick={() => setOpen(true)}
+                aria-expanded={open}
+                onKeyDown={event => { if (event.key === 'Escape') { cancelClose(); setOpen(false); } }}
                 onMouseEnter={openTooltip}
                 onMouseLeave={scheduleClose}
                 onFocus={openTooltip}
@@ -195,11 +205,11 @@ function CardMarketTooltip({ cardName, marketData, t }) {
             <div
                 onMouseEnter={openTooltip}
                 onMouseLeave={scheduleClose}
-                className={`absolute left-0 top-full mt-2 w-72 rounded-lg border border-gray-200 bg-white p-3 text-xs text-gray-700 shadow-xl transition-opacity z-30 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 ${open ? 'visible opacity-100' : 'invisible opacity-0'}`}
+                className={`mtg-market-tooltip absolute left-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-gray-200 bg-white p-3 text-xs text-gray-700 shadow-xl transition-opacity z-30 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 ${open ? 'visible opacity-100' : 'invisible opacity-0'}`}
             >
                 {hasData ? (
                     <div className="space-y-2">
-                        <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">
+                        <p className="text-[11px] font-semibold text-muted">
                             {t('mtg.analysis.baseNonFoilLabel', 'Impresion base no-foil')}
                         </p>
 
@@ -211,7 +221,7 @@ function CardMarketTooltip({ cardName, marketData, t }) {
                                 loading="lazy"
                             />
                         ) : (
-                            <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                            <p className="text-[11px] text-muted">
                                 {t('mtg.analysis.marketImageMissing', 'Imagen no disponible')}
                             </p>
                         )}
@@ -249,13 +259,13 @@ function CardMarketTooltip({ cardName, marketData, t }) {
                         </div>
 
                         {marketData.price_date && (
-                            <p className="text-[10px] text-gray-500 dark:text-gray-400">
+                            <p className="text-[10px] text-muted">
                                 {t('mtg.analysis.marketUpdatedLabel', 'Actualizado')}: {marketData.price_date}
                             </p>
                         )}
                     </div>
                 ) : (
-                    <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                    <p className="text-[11px] text-muted">
                         {t('mtg.analysis.marketDataMissing', 'Sin datos de mercado todavia')}
                     </p>
                 )}
@@ -273,11 +283,11 @@ CardMarketTooltip.propTypes = {
 function StatCell({ label, value, tooltip, tooltipAlign }) {
     return (
         <div className="text-center">
-            <p className="text-xs text-gray-500 dark:text-gray-400 leading-tight flex items-center justify-center">
+            <p className="text-xs text-muted leading-tight flex items-center justify-center">
                 {label}
                 {tooltip && <InfoTooltip text={tooltip} align={tooltipAlign} />}
             </p>
-            <p className="text-sm font-semibold text-gray-900 dark:text-white">{value}</p>
+            <p className="text-sm font-semibold text-ink">{value}</p>
         </div>
     );
 }
@@ -292,8 +302,8 @@ StatCell.propTypes = {
 function MetaMetricChip({ label, value, tooltip }) {
     return (
         <span className="inline-flex items-center rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-gray-600 ring-1 ring-gray-200 dark:bg-gray-800/70 dark:text-gray-300 dark:ring-gray-600">
-            <span className="mr-1 text-gray-500 dark:text-gray-400">{label}</span>
-            <span className="font-semibold text-gray-800 dark:text-gray-100">{value}</span>
+            <span className="mr-1 text-muted">{label}</span>
+            <span className="font-semibold text-ink">{value}</span>
             <InfoTooltip text={tooltip} align="center" />
         </span>
     );
@@ -313,11 +323,11 @@ function DeckComparisonList({ sections, changes, t }) {
 
         return (
             <div className="space-y-1">
-                <div className="flex items-center justify-between gap-2 pb-1 border-b border-gray-200 dark:border-gray-600">
-                    <p className="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                <div className="flex items-center justify-between gap-2 pb-1 border-b border-line">
+                    <p className="text-xs font-semibold text-muted">
                         {label}
                     </p>
-                    <span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400">
+                    <span className="text-[10px] font-semibold text-muted">
                         {count} {t('mtg.analysis.cardsCount', 'cartas')}
                     </span>
                 </div>
@@ -325,7 +335,7 @@ function DeckComparisonList({ sections, changes, t }) {
                     {rows.map((card) => {
                         const change = changes?.[sectionKey]?.get(normalizeCardName(card.name));
                         return (
-                            <div key={card.name} className="flex items-center justify-between gap-2 text-xs font-mono text-gray-700 dark:text-gray-300">
+                            <div key={card.name} className="flex items-center justify-between gap-2 text-xs font-mono text-ink">
                                 <span className="min-w-0 break-words">
                                     {card.quantity} {card.name}
                                 </span>
@@ -380,7 +390,7 @@ function AccordionSection({ title, count, open, onToggle, children }) {
                 className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-gray-100 dark:hover:bg-gray-700/60"
             >
                 <span className="flex min-w-0 items-center gap-2">
-                    <span className="text-sm font-semibold text-gray-700 dark:text-gray-300 truncate">
+                    <span className="text-sm font-semibold text-ink truncate">
                         {title}
                     </span>
                     {count != null && (
@@ -423,11 +433,11 @@ function RecommendationItem({ rec, t }) {
             </span>
             <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-sm font-medium text-gray-900 dark:text-white">
+                    <span className="text-sm font-medium text-ink">
                         {rec.quantity_suggested}x{' '}
                         <CardMarketTooltip cardName={rec.card_name} marketData={rec.market_data} t={t} />
                     </span>
-                    <span className="text-xs text-gray-500 dark:text-gray-400">
+                    <span className="text-xs text-muted">
                         ({rec.section === 'main' ? t('mtg.analysis.addToMain') : t('mtg.analysis.addToSide')})
                     </span>
                     <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${rec.verified === false
@@ -440,10 +450,10 @@ function RecommendationItem({ rec, t }) {
                     </span>
                 </div>
                 {rec.reason && (
-                    <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">{rec.reason}</p>
+                    <p className="text-xs text-muted mt-0.5">{rec.reason}</p>
                 )}
                 {rec.verification_note && (
-                    <p className="text-xs text-gray-500 dark:text-gray-500 mt-0.5">{rec.verification_note}</p>
+                    <p className="text-xs text-muted mt-0.5">{rec.verification_note}</p>
                 )}
             </div>
         </div>
@@ -466,24 +476,18 @@ export default function AnalysisPanel({ result, loading }) {
 
     if (loading) {
         return (
-            <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 shadow-sm flex items-center justify-center min-h-[440px]">
-                <div className="text-center">
-                    <svg className="animate-spin h-8 w-8 mx-auto text-purple-600 mb-3" viewBox="0 0 24 24" fill="none">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                    </svg>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">{t('mtg.loading')}</p>
-                </div>
+            <div className="bg-panel rounded-xl border border-line p-5 shadow-sm flex items-center justify-center min-h-[440px]">
+                <LoadingState label={t('mtg.loading')} />
             </div>
         );
     }
 
     if (!result) {
         return (
-            <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 shadow-sm flex items-center justify-center min-h-[440px]">
+            <div className="bg-panel rounded-xl border border-line p-5 shadow-sm flex items-center justify-center min-h-[440px]">
                 <div className="text-center max-w-xs px-4">
-                    <span className="text-5xl block mb-4">🃏</span>
-                    <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
+                    <ChartBarIcon className="mx-auto mb-4 h-12 w-12 text-brand" aria-hidden="true" />
+                    <p className="text-sm text-muted leading-relaxed">
                         {t('mtg.analysis.noResult')}
                     </p>
                 </div>
@@ -514,15 +518,15 @@ export default function AnalysisPanel({ result, loading }) {
     const showDebug = import.meta.env?.DEV ?? false;
 
     return (
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 shadow-sm space-y-5">
+        <div className="bg-panel rounded-xl border border-line p-5 shadow-sm space-y-5">
             {/* Title row: label + deck name + optional collapsible decklist toggle */}
             <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                    <h2 className="text-lg font-semibold text-ink">
                         {t('mtg.analysis.title')}
                     </h2>
                     {deck_name && (
-                        <p className="text-sm text-purple-600 dark:text-purple-400 font-medium truncate mt-0.5">
+                        <p className="text-sm text-brand font-medium truncate mt-0.5">
                             {deck_name}
                         </p>
                     )}
@@ -537,7 +541,7 @@ export default function AnalysisPanel({ result, loading }) {
                         {recommendations?.length > 0 && (
                             <button
                                 onClick={() => setComparisonOpen((o) => !o)}
-                                className="flex-shrink-0 text-xs text-gray-500 dark:text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 border border-gray-200 dark:border-gray-600 rounded-lg px-2.5 py-1 transition-colors"
+                                className="flex-shrink-0 text-xs text-muted hover:text-purple-600 dark:hover:text-purple-400 border border-line rounded-lg px-2.5 py-1 transition-colors"
                             >
                                 {comparisonOpen
                                     ? t('mtg.analysis.compareHide', 'Ocultar comparacion')
@@ -546,7 +550,7 @@ export default function AnalysisPanel({ result, loading }) {
                         )}
                         <button
                             onClick={() => setDecklistOpen((o) => !o)}
-                            className="flex-shrink-0 text-xs text-gray-500 dark:text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 border border-gray-200 dark:border-gray-600 rounded-lg px-2.5 py-1 transition-colors"
+                            className="flex-shrink-0 text-xs text-muted hover:text-purple-600 dark:hover:text-purple-400 border border-line rounded-lg px-2.5 py-1 transition-colors"
                         >
                             {decklistOpen ? t('mtg.analysis.decklistHide') : t('mtg.analysis.decklistShow')}
                         </button>
@@ -556,8 +560,8 @@ export default function AnalysisPanel({ result, loading }) {
 
             {/* Collapsible decklist */}
             {raw_decklist && decklistOpen && (
-                <div className="rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/40 p-3">
-                    <pre className="text-xs text-gray-700 dark:text-gray-300 whitespace-pre-wrap break-words leading-relaxed font-mono max-h-48 overflow-y-auto">
+                <div className="rounded-lg border border-line bg-gray-50 dark:bg-gray-700/40 p-3">
+                    <pre className="text-xs text-ink whitespace-pre-wrap break-words leading-relaxed font-mono max-h-48 overflow-y-auto">
                         {raw_decklist.trim()}
                     </pre>
                 </div>
@@ -566,13 +570,13 @@ export default function AnalysisPanel({ result, loading }) {
             {/* Current vs suggested decklist */}
             {raw_decklist && comparisonOpen && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div className="rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/40 p-3">
-                        <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-2">
+                    <div className="rounded-lg border border-line bg-gray-50 dark:bg-gray-700/40 p-3">
+                        <p className="text-xs font-semibold text-muted mb-2">
                             {t('mtg.analysis.currentList', 'Lista actual')}
                         </p>
                         <DeckComparisonList sections={deckComparison.current} t={t} />
                     </div>
-                    <div className="rounded-lg border border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-900/20 p-3">
+                    <div className="rounded-lg border border-purple-200 dark:border-purple-800 bg-brand-soft p-3">
                         <p className="text-xs font-semibold text-purple-700 dark:text-purple-300 mb-2">
                             {t('mtg.analysis.suggestedList', 'Lista sugerida')}
                         </p>
@@ -589,11 +593,11 @@ export default function AnalysisPanel({ result, loading }) {
             {/* Archetype + badges */}
             <div className="flex flex-wrap items-center gap-2">
                 {archetype_detected ? (
-                    <span className="text-xl font-bold text-gray-900 dark:text-white">
+                    <span className="text-xl font-bold text-ink">
                         {archetype_detected}
                     </span>
                 ) : (
-                    <span className="text-gray-400 dark:text-gray-500 italic text-sm">
+                    <span className="text-muted italic text-sm">
                         {t('mtg.analysis.archetype')}: —
                     </span>
                 )}
@@ -608,7 +612,7 @@ export default function AnalysisPanel({ result, loading }) {
                     </span>
                 )}
                 {confidence_score != null && confidence_score > 0 && (
-                    <span className="text-xs text-gray-500 dark:text-gray-400 ml-auto">
+                    <span className="text-xs text-muted ml-auto">
                         {t('mtg.analysis.confidence')}: {Math.round(confidence_score * 100)}%
                     </span>
                 )}
@@ -616,7 +620,7 @@ export default function AnalysisPanel({ result, loading }) {
 
             {/* Deck stats */}
             {deck_stats && (
-                <div className="grid grid-cols-4 gap-2 p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50">
+                <div className="grid grid-cols-4 gap-2 p-3 rounded-lg bg-subtle">
                     <StatCell label={t('mtg.analysis.mainCount')} value={deck_stats.main_count} tooltip={t('mtg.analysis.mainCountTooltip')} tooltipAlign="left" />
                     <StatCell label={t('mtg.analysis.sideCount')} value={deck_stats.sideboard_count} tooltip={t('mtg.analysis.sideCountTooltip')} tooltipAlign="center" />
                     <StatCell
@@ -681,12 +685,12 @@ export default function AnalysisPanel({ result, loading }) {
             {/* Strengths */}
             {strengths?.length > 0 && (
                 <div>
-                    <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                    <h3 className="text-sm font-semibold text-ink mb-2">
                         {t('mtg.analysis.strengths')}
                     </h3>
                     <ul className="space-y-1">
                         {strengths.map((s, i) => (
-                            <li key={i} className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+                            <li key={i} className="flex items-start gap-2 text-sm text-ink">
                                 <span className="text-green-500 mt-0.5 flex-shrink-0">✓</span>
                                 {s}
                             </li>
@@ -698,12 +702,12 @@ export default function AnalysisPanel({ result, loading }) {
             {/* Weaknesses */}
             {weaknesses?.length > 0 && (
                 <div>
-                    <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                    <h3 className="text-sm font-semibold text-ink mb-2">
                         {t('mtg.analysis.weaknesses')}
                     </h3>
                     <ul className="space-y-1">
                         {weaknesses.map((w, i) => (
-                            <li key={i} className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+                            <li key={i} className="flex items-start gap-2 text-sm text-ink">
                                 <span className="text-red-500 mt-0.5 flex-shrink-0">✗</span>
                                 {w}
                             </li>
@@ -741,11 +745,11 @@ export default function AnalysisPanel({ result, loading }) {
                             <div key={i} className="rounded-lg bg-gray-50 dark:bg-gray-700/40 p-3 text-sm">
                                 <div className="flex justify-between items-start gap-3">
                                     <div className="min-w-0">
-                                        <p className="font-medium text-gray-800 dark:text-gray-200 truncate">
+                                        <p className="font-medium text-ink truncate">
                                             {d.name}
                                         </p>
                                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                                            <span className="text-xs text-gray-500 dark:text-gray-400">
+                                            <span className="text-xs text-muted">
                                                 {d.archetype}
                                                 {d.source ? ` · ${d.source}` : ''}
                                             </span>
@@ -765,7 +769,7 @@ export default function AnalysisPanel({ result, loading }) {
                                             )}
                                         </div>
                                     </div>
-                                    <span className="inline-flex flex-shrink-0 items-center text-xs font-semibold text-gray-500 dark:text-gray-400">
+                                    <span className="inline-flex flex-shrink-0 items-center text-xs font-semibold text-muted">
                                         {t('mtg.analysis.similarity', 'Similitud')} {Math.round(d.similarity * 100)}%
                                         <InfoTooltip
                                             text={t('mtg.analysis.similarityTooltip', 'Qué tanto se parece tu lista a este mazo meta, calculado por cartas compartidas y cantidades.')}
@@ -774,7 +778,7 @@ export default function AnalysisPanel({ result, loading }) {
                                     </span>
                                 </div>
                                 {d.missing_main_cards?.length > 0 && (
-                                    <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
+                                    <p className="text-xs text-muted mt-2">
                                         {t('mtg.analysis.missingFromMeta', 'Faltan del meta')}: {d.missing_main_cards.join(', ')}
                                     </p>
                                 )}
@@ -798,7 +802,7 @@ export default function AnalysisPanel({ result, loading }) {
 
             {/* Analysis notes */}
             {analysis_notes && (
-                <div className="p-3 rounded-lg bg-purple-50 dark:bg-purple-900/20 border border-purple-100 dark:border-purple-800">
+                <div className="p-3 rounded-lg bg-brand-soft border border-purple-100 dark:border-purple-800">
                     <p className="text-sm text-purple-700 dark:text-purple-300 leading-relaxed">
                         {analysis_notes}
                     </p>
@@ -807,16 +811,16 @@ export default function AnalysisPanel({ result, loading }) {
 
             {/* Debug panel */}
             {showDebug && (
-                <details className="rounded-lg border border-dashed border-gray-300 dark:border-gray-600">
-                    <summary className="cursor-pointer px-3 py-2 text-xs text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 select-none flex items-center gap-2">
+                <details className="rounded-lg border border-dashed border-control-line">
+                    <summary className="cursor-pointer px-3 py-2 text-xs text-muted hover:text-gray-600 dark:hover:text-gray-300 select-none flex items-center gap-2">
                         <span className={`inline-block w-2 h-2 rounded-full flex-shrink-0 ${llm_used ? 'bg-green-400' : 'bg-yellow-400'}`} />
                         Debug - LLM: {llm_used ? 'activo' : 'fallback (reglas)'}
                     </summary>
                     <div className="px-3 pb-3 space-y-2">
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                        <p className="text-xs text-muted">
                             <span className="font-medium">llm_used:</span> {String(llm_used ?? false)}
                         </p>
-                        <p className="text-xs text-gray-400 dark:text-gray-500 italic">
+                        <p className="text-xs text-muted italic">
                             La respuesta cruda del modelo no se expone ni se persiste.
                         </p>
                     </div>

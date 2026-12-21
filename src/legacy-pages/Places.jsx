@@ -10,6 +10,8 @@ import PlaceCard from '../components/Places/PlaceCard'
 import PlaceFormModal from '../components/Places/PlaceFormModal'
 import PlaceDetailModal from '../components/Places/PlaceDetailModal'
 import { PlacesService } from '../services/PlacesService'
+import WorkspaceHeading from '../components/ui/WorkspaceHeading'
+import { Button, ConfirmDialog, LoadingState, Skeleton, Notice } from '../components/ui'
 
 export default function Places({ isDark, toggleTheme }) {
     const { user, loading } = useAuth()
@@ -19,6 +21,10 @@ export default function Places({ isDark, toggleTheme }) {
     const [places, setPlaces] = useState([])
     const [itemCounts, setItemCounts] = useState({}) // { placeId: count }
     const [loadingPlaces, setLoadingPlaces] = useState(true)
+    const [loadError, setLoadError] = useState(false)
+    const [actionError, setActionError] = useState(false)
+    const [deletingPlace, setDeletingPlace] = useState(null)
+    const [deleting, setDeleting] = useState(false)
 
     const [isFormOpen, setIsFormOpen] = useState(false)
     const [editingPlace, setEditingPlace] = useState(null)
@@ -38,6 +44,7 @@ export default function Places({ isDark, toggleTheme }) {
 
     async function loadPlaces() {
         setLoadingPlaces(true)
+        setLoadError(false)
         try {
             const data = await PlacesService.getPlacesWithItemCounts()
             setPlaces(data)
@@ -45,6 +52,7 @@ export default function Places({ isDark, toggleTheme }) {
             setItemCounts(countsMap)
         } catch (err) {
             console.error(err)
+            setLoadError(true)
         } finally {
             setLoadingPlaces(false)
         }
@@ -92,6 +100,8 @@ export default function Places({ isDark, toggleTheme }) {
     }
 
     async function handleDeletePlace(placeId) {
+        setDeleting(true)
+        setActionError(false)
         try {
             await PlacesService.deletePlace(placeId)
             setPlaces(prev => prev.filter(p => p.id !== placeId))
@@ -100,68 +110,33 @@ export default function Places({ isDark, toggleTheme }) {
                 delete next[placeId]
                 return next
             })
+            setDeletingPlace(null)
         } catch (err) {
             console.error(err)
+            setActionError(true)
+            setDeletingPlace(null)
+        } finally {
+            setDeleting(false)
         }
     }
-
     return (
         <div className="min-h-screen flex flex-col bg-canvas">
             <Header isDark={isDark} toggleTheme={toggleTheme} />
 
-            <main id="main-content" tabIndex={-1} className="flex-1 container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                {/* Page header */}
-                <div className="flex items-center justify-between mb-6">
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-100">
-                            {t('places.title')}
-                        </h1>
-                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                            {t('places.subtitle')}
-                        </p>
-                    </div>
-                    <button
-                        onClick={openAddPlace}
-                        className="flex items-center gap-2 px-4 py-2 rounded-lg bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 transition-colors"
-                    >
-                        <PlusIcon className="w-4 h-4" />
-                        {t('places.addPlace')}
-                    </button>
-                </div>
-
-                {/* Content */}
-                {loadingPlaces ? (
-                    <div className="flex justify-center items-center h-48">
-                        <span className="text-gray-400 dark:text-gray-500 text-sm">{t('places.loading')}</span>
-                    </div>
-                ) : places.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-48 gap-3 text-center">
-                        <p className="text-gray-400 dark:text-gray-500 text-sm">{t('places.empty')}</p>
-                        <button
-                            onClick={openAddPlace}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-purple-400 text-purple-600 dark:text-purple-400 text-sm hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors"
-                        >
-                            <PlusIcon className="w-4 h-4" />
-                            {t('places.addPlace')}
-                        </button>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                        {places.map(place => (
-                            <PlaceCard
-                                key={place.id}
-                                place={place}
-                                itemCount={itemCounts[place.id] ?? 0}
-                                onClick={() => openDetail(place)}
-                                onEdit={() => openEditPlace(place)}
-                                onDelete={() => handleDeletePlace(place.id)}
-                            />
-                        ))}
-                    </div>
-                )}
+            <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-5 py-10 sm:px-8 lg:px-12">
+                <WorkspaceHeading title={t('places.title')} subtitle={t('places.subtitle')} actions={<Button disabled={!user} onClick={openAddPlace}><PlusIcon className="h-5 w-5" aria-hidden="true" />{t('places.addPlace')}</Button>} />
+                {actionError && <div className="mb-5"><Notice tone="danger">{t('places.actionError')}</Notice></div>}
+                {loadingPlaces || loading || !user ? <LoadingState label={t('places.loading')}><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-40 w-full" />)}</div></LoadingState>
+                : loadError ? <div className="ds-card flex flex-col items-start gap-4 p-6"><Notice tone="danger">{t('places.loadError')}</Notice><Button onClick={loadPlaces}>{t('blog.reload')}</Button></div>
+                : places.length === 0 ? <div className="ds-card flex flex-col items-start gap-3 p-8"><p className="text-muted">{t('places.empty')}</p><Button variant="secondary" onClick={openAddPlace}><PlusIcon className="h-5 w-5" aria-hidden="true" />{t('places.addPlace')}</Button></div>
+                : <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {places.map(place => <PlaceCard key={place.id} place={place} itemCount={itemCounts[place.id] ?? 0} onClick={() => openDetail(place)} onEdit={() => openEditPlace(place)} onDelete={() => setDeletingPlace(place)} />)}
+                </div>}
             </main>
 
             <Footer />
+
+            <ConfirmDialog open={!!deletingPlace} title={t('places.deletePlaceTitle')} description={t('places.deletePlaceConfirm', { name: deletingPlace?.name || '' })} confirmLabel={t('places.delete')} cancelLabel={t('places.cancel')} busy={deleting} onClose={() => setDeletingPlace(null)} onConfirm={() => deletingPlace && handleDeletePlace(deletingPlace.id)} />
 
             {/* Modals */}
             {isFormOpen && (

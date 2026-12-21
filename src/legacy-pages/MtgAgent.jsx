@@ -9,6 +9,8 @@ import DeckInput from '../components/MtgAgent/DeckInput';
 import AnalysisPanel from '../components/MtgAgent/AnalysisPanel';
 import AnalysisHistory from '../components/MtgAgent/AnalysisHistory';
 import { MtgAgentService } from '../services/MtgAgentService';
+import WorkspaceHeading from '../components/ui/WorkspaceHeading';
+import { LoadingState } from '../components/ui';
 
 export default function MtgAgent({ isDark, toggleTheme }) {
     const { user, loading } = useAuth();
@@ -80,39 +82,31 @@ export default function MtgAgent({ isDark, toggleTheme }) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    if (loading || !user) return null;
+    if (loading || !user) return <div className="flex min-h-screen flex-col bg-canvas"><Header isDark={isDark} toggleTheme={toggleTheme} /><main id="main-content" className="flex flex-1 items-center justify-center"><LoadingState label={t("mtg.loading")} /></main><Footer /></div>;
 
     return (
         <div className="min-h-screen flex flex-col bg-canvas transition-colors">
             <Header isDark={isDark} toggleTheme={toggleTheme} />
 
-            <main id="main-content" tabIndex={-1} className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
-                {/* Page heading */}
-                <div className="mb-8">
-                    <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-                        {t('mtg.title')}
-                    </h1>
-                    <p className="text-gray-500 dark:text-gray-400 mt-1">
-                        {t('mtg.subtitle')}
-                    </p>
-                </div>
+            <main id="main-content" tabIndex={-1} className="flex-1 max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-10 w-full">
+                <WorkspaceHeading title={t("mtg.title")} subtitle={t("mtg.subtitle")} />
 
                 {/* Input | Results grid */}
                 <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-10">
-                    <div className="lg:col-span-2">
+                    <div className="min-w-0 lg:col-span-2">
                         <DeckInput
                             onAnalyze={handleAnalyze}
                             isAnalyzing={isAnalyzing}
                             error={analysisError}
                         />
                     </div>
-                    <div className="lg:col-span-3">
+                    <div className="min-w-0 lg:col-span-3">
                         <AnalysisPanel result={analysisResult} loading={isAnalyzing} />
                     </div>
                 </div>
 
                 {/* History section */}
-                <div className="border-t border-gray-200 dark:border-gray-700 pt-8">
+                <div className="border-t border-line pt-8">
                     <AnalysisHistory
                         history={history}
                         loading={loadingHistory}

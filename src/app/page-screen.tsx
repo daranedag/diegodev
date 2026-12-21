@@ -9,13 +9,16 @@ import { useAuth } from '@/context/AuthContext';
 import { usePageTheme } from './providers';
 
 type ThemeProps = { isDark: boolean; toggleTheme: () => void };
+type BlogSummary = Record<string, unknown> | null;
 
 function LoadingPage() {
-    return <div className="min-h-screen bg-canvas" aria-busy="true">
-        <div className="mx-auto max-w-5xl animate-pulse space-y-6 p-8 pt-24" aria-hidden="true">
-            <div className="mx-auto h-10 w-1/2 rounded bg-gray-200 dark:bg-gray-700" />
-            <div className="mx-auto h-5 w-2/3 rounded bg-gray-200 dark:bg-gray-700" />
-            <div className="h-72 rounded-xl bg-gray-200 dark:bg-gray-800" />
+    const { i18n } = useTranslation();
+    return <div className="min-h-screen bg-canvas" role="status" aria-busy="true">
+        <span className="sr-only">{i18n.language.startsWith('en') ? 'Loading page' : 'Cargando página'}</span>
+        <div className="mx-auto max-w-5xl space-y-6 p-8 pt-24" aria-hidden="true">
+            <span className="ds-skeleton mx-auto h-10 w-1/2" />
+            <span className="ds-skeleton mx-auto h-5 w-2/3" />
+            <span className="ds-skeleton h-72 w-full" />
         </div>
     </div>;
 }
@@ -26,7 +29,7 @@ const screens = {
     cv: dynamic<ThemeProps>(() => import('@/legacy-pages/CV')),
     portfolio: dynamic<ThemeProps>(() => import('@/legacy-pages/Portfolio')),
     blog: dynamic<ThemeProps>(() => import('@/legacy-pages/Blog')),
-    blogPost: dynamic<ThemeProps>(() => import('@/legacy-pages/BlogPost')),
+    blogPost: dynamic<ThemeProps & { initialBlogPost?: BlogSummary }>(() => import('@/legacy-pages/BlogPost')),
     wordle: dynamic<ThemeProps>(() => import('@/legacy-pages/Wordle')),
     arrowCube: dynamic<ThemeProps>(() => import('@/legacy-pages/ArrowCube')),
     cryptogram: dynamic<ThemeProps>(() => import('@/legacy-pages/Cryptogram')),
@@ -44,7 +47,7 @@ const privateTitles: Partial<Record<Screen, [string, string]>> = {
     mtg: ['Agente MTG', 'MTG Agent'],
 };
 
-export function PageScreen({ screen }: { screen: Screen }) {
+export function PageScreen({ screen, initialBlogPost }: { screen: Screen; initialBlogPost?: BlogSummary }) {
     const theme = usePageTheme();
     const { enabled } = useAuth();
     const { i18n } = useTranslation();
@@ -67,6 +70,7 @@ export function PageScreen({ screen }: { screen: Screen }) {
             <Footer />
         </div>;
     }
+    if (screen === 'blogPost') return <screens.blogPost {...theme} initialBlogPost={initialBlogPost} />;
     const Component = screens[screen];
     return <Component {...theme} />;
 }

@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { isIndexable, PUBLIC_PAGES, PRIVATE_PATHS, blogPath } from '../src/lib/site-policy.mjs';
+import { shouldHandleGameKey } from '../src/lib/game-keyboard.mjs';
 import { readFileSync } from 'node:fs';
 import { getProjects, filterProjects } from '../src/data/projects.js';
 
@@ -79,4 +81,62 @@ test('CV university dates match in Spanish and English', () => {
     const period = language => JSON.parse(readFileSync(new URL(`../src/locales/${language}.json`, import.meta.url), 'utf8')).cv.education.university.period;
     assert.equal(period('es'), '2007 - 2015');
     assert.equal(period('en'), period('es'));
+});
+
+test('blog and private tool translations remain consistent', () => {
+    const load = language => JSON.parse(readFileSync(new URL(`../src/locales/${language}.json`, import.meta.url), 'utf8'));
+    const es = load('es');
+    const en = load('en');
+    const flatten = (object, prefix = '') => Object.entries(object).flatMap(([key, value]) => {
+        const path = prefix ? `${prefix}.${key}` : key;
+        return typeof value === 'object' && value !== null ? flatten(value, path) : [path];
+    }).sort();
+    for (const section of ['blog', 'kanban', 'places']) {
+        assert.deepEqual(flatten(es[section]), flatten(en[section]), section);
+        for (const language of [es, en]) {
+            for (const key of flatten(language[section])) {
+                const value = key.split('.').reduce((current, part) => current[part], language[section]);
+                assert.ok(typeof value === 'string' && value.trim(), `${section}.${key}`);
+            }
+        }
+    }
+    for (const language of [es, en]) {
+        assert.ok(language.blog.page.includes('{{page}}') && language.blog.page.includes('{{total}}'));
+        assert.ok(language.kanban.confirmCard.includes('{{name}}'));
+        assert.ok(language.places.deletePlaceConfirm.includes('{{name}}'));
+    }
+});
+
+test('SEO never indexes preview or an unapproved production deployment', () => {
+    const production = { SITE_INDEXABLE: 'true', VERCEL_ENV: 'production', NEON_BRANCH: 'production' };
+    assert.equal(isIndexable(production), true);
+    assert.equal(isIndexable({ ...production, VERCEL_ENV:'preview' }), false);
+    assert.equal(isIndexable({ ...production, NEON_BRANCH:'preview' }), false);
+    assert.equal(isIndexable({ ...production, SITE_INDEXABLE:'false' }), false);
+    assert.equal(isIndexable({}), false);
+    for (const path of PRIVATE_PATHS) assert.ok(!Object.hasOwn(PUBLIC_PAGES,path));
+    assert.equal(blogPath('mi-artículo'), '/blog/mi-art%C3%ADculo');
+    assert.equal(blogPath('../privado'), null);
+});
+
+test('game keyboard respects native controls and editable fields', () => {
+    const outsideButton = { closest: selector => selector.startsWith('input') ? null : { closest: () => null } };
+    const editField = { closest: selector => selector.startsWith('input') ? {} : null };
+    const insideButton = { closest: selector => selector.startsWith('input') ? null : { closest: () => ({}), matches: () => true } };
+    assert.equal(shouldHandleGameKey({ key:'Enter', target:outsideButton },'.game'), false);
+    assert.equal(shouldHandleGameKey({ key:'a', target:editField },'.game'), false);
+    assert.equal(shouldHandleGameKey({ key:'Enter', target:insideButton },'.game'), false);
+    assert.equal(shouldHandleGameKey({ key:'a', target:insideButton },'.game'), true);
+    assert.equal(shouldHandleGameKey({ key:'a', ctrlKey:true },'.game'), false);
+});
+
+test('Wordle result colors have readable white text and non-color markers', () => {
+    const gameCss = readFileSync(new URL('../src/components/Games/WordleGame.css', import.meta.url), 'utf8');
+    for (const status of ['correct', 'present', 'absent']) {
+        const match = gameCss.match(new RegExp(`\\.wordle-shell \\.wordle-tile\\[data-status='${status}'\\] \\{[^}]*background-color: #([a-f0-9]{6});`));
+        assert.ok(match, status);
+        const rgb = match[1].match(/../g).map(hex => parseInt(hex,16));
+        assert.ok(contrast([255,255,255],rgb) >= 4.5, status);
+        assert.ok(gameCss.includes(`.wordle-tile[data-status='${status}']::after`), status);
+    }
 });

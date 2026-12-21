@@ -6,9 +6,15 @@ import { neon } from '@/data-client'
 import Column from './Column'
 import { PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
+import { ConfirmDialog, Notice } from '../ui'
 
 export default function Board({ boardId, onDeleteBoard }) {
     const { user } = useAuth()
+    const { t } = useTranslation()
+    const [confirmBoard, setConfirmBoard] = useState(false)
+    const [deleting, setDeleting] = useState(false)
+    const [deleteError, setDeleteError] = useState(false)
     const [columns, setColumns] = useState([])
     // cards grouped by column id: { [colId]: Card[] }
     const [cards, setCards] = useState({})
@@ -128,7 +134,8 @@ export default function Board({ boardId, onDeleteBoard }) {
     }
 
     async function deleteColumn(colId) {
-        await neon.from('kanban_columns').delete().eq('id', colId)
+        const { error } = await neon.from('kanban_columns').delete().eq('id', colId)
+        if (error) throw error
         setColumns(prev => prev.filter(c => c.id !== colId))
         setCards(prev => { const n = { ...prev }; delete n[colId]; return n })
     }
@@ -140,8 +147,9 @@ export default function Board({ boardId, onDeleteBoard }) {
 
     return (
         <DragDropContext onDragEnd={handleDragEnd}>
-            <div className="flex-1 overflow-hidden">
-                <div className="flex items-start gap-4 p-4 h-full overflow-x-auto">
+            <div className="min-w-0 flex-1 overflow-hidden">
+                {deleteError && <Notice tone="danger">{t('kanban.actionError')}</Notice>}
+                <div className="flex items-start gap-4 overflow-x-auto overscroll-x-contain py-4 pb-8">
                     {columns.map(col => (
                         <Column
                             key={col.id}
@@ -159,34 +167,35 @@ export default function Board({ boardId, onDeleteBoard }) {
                     {/* Add column panel */}
                     <form
                         onSubmit={addColumn}
-                        className="flex-shrink-0 w-64 bg-white dark:bg-gray-800 rounded-xl p-3 border border-gray-200 dark:border-gray-700 flex flex-col gap-2"
+                        className="flex-shrink-0 w-[min(83vw,320px)] bg-panel rounded-ds-lg p-4 border border-line flex flex-col gap-2"
                     >
-                        <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Nueva columna</p>
+                        <p className="text-sm font-medium text-muted">{t("kanban.addColumn")}</p>
                         <input
                             value={newColTitle}
                             onChange={e => setNewColTitle(e.target.value)}
-                            placeholder="Nombre de la columna..."
-                            className="text-sm px-2 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-purple-500"
+                            aria-label={t("kanban.newColumn")} placeholder={t("kanban.newColumn")}
+                            className="ds-control text-sm"
                         />
                         <button
                             type="submit"
                             disabled={addingCol || !newColTitle.trim()}
-                            className="flex items-center justify-center gap-1 py-1.5 rounded-lg bg-purple-600 text-white text-sm hover:bg-purple-700 disabled:opacity-50 transition-colors"
+                            className="ds-button ds-button--primary"
                         >
                             <PlusIcon className="w-4 h-4" />
-                            Agregar
+                            {t("kanban.addColumn")}
                         </button>
                         <button
                             type="button"
-                            onClick={onDeleteBoard}
-                            className="flex items-center justify-center gap-1 py-1 text-xs text-red-400 hover:text-red-500 transition-colors"
+                            onClick={() => setConfirmBoard(true)}
+                            className="ds-button ds-button--ghost text-danger"
                         >
                             <TrashIcon className="w-3.5 h-3.5" />
-                            Eliminar tablero
+                            {t("kanban.deleteBoard")}
                         </button>
                     </form>
                 </div>
             </div>
+            <ConfirmDialog open={confirmBoard} title={t('kanban.deleteBoard')} description={t('kanban.confirmBoard')} confirmLabel={t('kanban.delete')} cancelLabel={t('kanban.cancel')} busy={deleting} onClose={() => setConfirmBoard(false)} onConfirm={async () => { setDeleting(true); setDeleteError(false); try { await onDeleteBoard(); } catch { setDeleteError(true); } finally { setConfirmBoard(false); setDeleting(false); } }} />
         </DragDropContext>
     )
 }

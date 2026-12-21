@@ -10,6 +10,7 @@ import {
     XMarkIcon,
 } from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
+import { shouldHandleGameKey } from '../../lib/game-keyboard.mjs';
 import cryptogramPhrases from '../../data/cryptogramPhrases';
 import './CryptogramGame.css';
 
@@ -320,7 +321,7 @@ const CryptogramGame = () => {
 
     useEffect(() => {
         const handleKeyDown = (event) => {
-            if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+            if (event.repeat || !shouldHandleGameKey(event, '.cryptogram-shell')) return;
             if (event.key === 'Enter') {
                 event.preventDefault();
                 submitSolution();
@@ -453,7 +454,7 @@ const CryptogramGame = () => {
             </div>
 
             {showSolution && (
-                <div className={`cryptogram-result is-${session.status}`}>
+                <div role="status" className={`cryptogram-result is-${session.status}`}>
                     {session.status === 'won' ? <CheckCircleIcon /> : <LockClosedIcon />}
                     <div>
                         <span>{t(`cryptogram.result.${session.status}Eyebrow`)}</span>

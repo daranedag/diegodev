@@ -7,6 +7,9 @@ import Footer from '../components/Footer'
 import Board from '../components/Kanban/Board'
 import { PlusIcon, PencilIcon, CheckIcon, XMarkIcon, SwatchIcon } from '@heroicons/react/24/outline'
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
+import WorkspaceHeading from '../components/ui/WorkspaceHeading'
+import { LoadingState } from '../components/ui'
 
 const BOARD_COLORS = [
     '#7c3aed', // purple
@@ -27,14 +30,10 @@ const BOARD_COLORS = [
 // dedupe
 const PALETTE = [...new Set(BOARD_COLORS)].slice(0, 12)
 
-/** Returns a hex color with reduced opacity (20%) for inactive state */
-function dimColor(hex) {
-    return hex + '33' // 0x33 = ~20% opacity
-}
-
 export default function Kanban({ isDark, toggleTheme }) {
     const { user, loading } = useAuth()
     const navigate = useNavigate()
+    const { t } = useTranslation()
     const [boards, setBoards] = useState([])
     const [activeBoardId, setActiveBoardId] = useState(null)
     const [newBoardTitle, setNewBoardTitle] = useState('')
@@ -93,7 +92,8 @@ export default function Kanban({ isDark, toggleTheme }) {
     }
 
     async function deleteBoard(boardId) {
-        await neon.from('kanban_boards').delete().eq('id', boardId)
+        const { error } = await neon.from('kanban_boards').delete().eq('id', boardId)
+        if (error) throw error
         const remaining = boards.filter(b => b.id !== boardId)
         setBoards(remaining)
         setActiveBoardId(remaining[0]?.id ?? null)
@@ -145,15 +145,16 @@ export default function Kanban({ isDark, toggleTheme }) {
         <div className="flex min-h-screen w-full flex-col bg-canvas font-sans text-ink transition-colors duration-300">
             <Header isDark={isDark} toggleTheme={toggleTheme} />
 
-            <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col overflow-hidden pt-4">
+            <main id="main-content" tabIndex={-1} className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col px-4 pt-8 sm:px-8 lg:px-12">
+                <WorkspaceHeading title={t("header.kanban")} subtitle={t("kanban.subtitle")} />
                 {loading ? (
                     <div className="flex items-center justify-center flex-1">
-                        <div className="animate-spin w-8 h-8 border-2 border-purple-500 border-t-transparent rounded-full" />
+                        <LoadingState label={t('kanban.loading')} />
                     </div>
                 ) : !user ? null : (
                     <>
                         {/* Board selector toolbar */}
-                        <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-2 flex items-center gap-2 overflow-x-auto flex-shrink-0">
+                        <div className="rounded-ds-lg bg-panel border border-line px-3 py-3 flex items-center gap-2 overflow-x-auto flex-shrink-0">
                             {boards.map((board, index) => {
                                 const isActive = activeBoardId === board.id
                                 const color = board.color || '#7c3aed'
@@ -170,12 +171,12 @@ export default function Kanban({ isDark, toggleTheme }) {
                                                             if (e.key === 'Enter') saveBoardTitle()
                                                             if (e.key === 'Escape') cancelEditingBoard()
                                                         }}
-                                                        className="text-sm px-2 py-1 rounded-lg border border-purple-500 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 w-32 focus:outline-none"
+                                                        className="text-sm px-2 py-1 rounded-lg border border-focus bg-panel text-ink w-32 focus:outline-none"
                                                     />
-                                                    <button onClick={saveBoardTitle} className="p-1 text-green-500 hover:text-green-600">
+                                                    <button onClick={saveBoardTitle} aria-label={t("kanban.save")} className="ds-button ds-button--ghost ds-button--icon">
                                                         <CheckIcon className="w-4 h-4" />
                                                     </button>
-                                                    <button onClick={cancelEditingBoard} className="p-1 text-gray-400 hover:text-gray-600">
+                                                    <button onClick={cancelEditingBoard} aria-label={t("kanban.cancel")} className="ds-button ds-button--ghost ds-button--icon">
                                                         <XMarkIcon className="w-4 h-4" />
                                                     </button>
                                                 </>
@@ -183,25 +184,22 @@ export default function Kanban({ isDark, toggleTheme }) {
                                                 <>
                                                     <button
                                                         onClick={() => setActiveBoardId(board.id)}
-                                                        style={isActive
-                                                            ? { backgroundColor: color, color: '#fff' }
-                                                            : { backgroundColor: dimColor(color), color }
-                                                        }
-                                                        className="px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all"
+                                                        style={{ borderLeft: '4px solid ' + color }}
+                                                        aria-pressed={isActive} className={`min-h-[44px] rounded-ds-md px-3 text-sm font-semibold whitespace-nowrap transition-colors ${isActive ? "bg-brand-soft text-brand" : "bg-subtle text-ink hover:text-brand"}`}
                                                     >
                                                         {board.title}
                                                     </button>
                                                     <button
                                                         onClick={e => startEditingBoard(board, e)}
-                                                        className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-                                                        title="Renombrar tablero"
+                                                        className="ds-button ds-button--ghost ds-button--icon"
+                                                        aria-label={t("kanban.renameBoard")} title={t("kanban.renameBoard")}
                                                     >
                                                         <PencilIcon className="w-3.5 h-3.5" />
                                                     </button>
                                                     <button
                                                         onClick={e => openColorPicker(e, board)}
-                                                        className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-                                                        title="Cambiar color"
+                                                        className="ds-button ds-button--ghost ds-button--icon"
+                                                        aria-label={t("kanban.color")} title={t("kanban.color")}
                                                     >
                                                         <SwatchIcon className="w-3.5 h-3.5" />
                                                     </button>
@@ -226,13 +224,13 @@ export default function Kanban({ isDark, toggleTheme }) {
                                 <input
                                     value={newBoardTitle}
                                     onChange={e => setNewBoardTitle(e.target.value)}
-                                    placeholder="Nuevo tablero..."
-                                    className="text-sm px-2 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 w-36 focus:outline-none focus:ring-1 focus:ring-purple-500"
+                                    aria-label={t("kanban.newBoard")} placeholder={t("kanban.newBoard")}
+                                    className="ds-control w-40 text-sm"
                                 />
                                 <button
                                     type="submit"
                                     disabled={creatingBoard || !newBoardTitle.trim()}
-                                    className="p-1.5 rounded-lg bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50 transition-colors"
+                                    aria-label={t("kanban.addBoard")} className="ds-button ds-button--primary ds-button--icon"
                                 >
                                     <PlusIcon className="w-4 h-4" />
                                 </button>
@@ -242,12 +240,13 @@ export default function Kanban({ isDark, toggleTheme }) {
                         {/* Board content */}
                         {activeBoardId ? (
                             <Board
+                                key={activeBoardId}
                                 boardId={activeBoardId}
                                 onDeleteBoard={() => deleteBoard(activeBoardId)}
                             />
                         ) : (
-                            <div className="flex flex-col items-center justify-center flex-1 gap-4 text-gray-400 dark:text-gray-600">
-                                <p className="text-lg">Crea tu primer tablero</p>
+                            <div className="flex flex-col items-center justify-center flex-1 gap-4 text-muted">
+                                <p className="text-lg">{t("kanban.empty")}</p>
                             </div>
                         )}
                     </>
@@ -270,7 +269,7 @@ export default function Kanban({ isDark, toggleTheme }) {
                             transform: 'translateY(calc(-100% - 8px))',
                             zIndex: 9999,
                         }}
-                        className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 p-2.5"
+                        className="bg-panel rounded-xl shadow-2xl border border-line p-2.5"
                     >
                         <div className="grid grid-cols-6 gap-1.5">
                             {PALETTE.map(c => (

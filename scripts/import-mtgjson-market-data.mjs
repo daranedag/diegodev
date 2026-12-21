@@ -1,13 +1,7 @@
 import { Readable, Transform } from 'node:stream';
 import { createGunzip } from 'node:zlib';
 import { createImportDatabase } from './lib/neon-import-database.mjs';
-import streamJson from 'stream-json';
-import pickModule from 'stream-json/filters/pick.js';
-import streamObjectModule from 'stream-json/streamers/stream-object.js';
-
-const { parser } = streamJson;
-const { pick } = pickModule;
-const { streamObject } = streamObjectModule;
+import { forEachMtgJsonEntry } from './lib/mtg-json-stream.mjs';
 
 const MTGJSON_IDENTIFIERS_URL =
     process.env.MTGJSON_IDENTIFIERS_URL ?? 'https://mtgjson.com/api/v5/AllIdentifiers.json.gz';
@@ -142,14 +136,7 @@ async function openMtgJsonStream(url, label) {
 
 async function forEachMtgJsonDataEntry(url, label, onEntry) {
     const source = await openMtgJsonStream(url, label);
-    const entryStream = source
-        .pipe(parser.asStream())
-        .pipe(pick.asStream({ filter: 'data' }))
-        .pipe(streamObject.asStream());
-
-    for await (const pair of entryStream) {
-        await onEntry(String(pair.key), pair.value);
-    }
+    await forEachMtgJsonEntry(source, onEntry);
 }
 
 function extractIdentifiers(entry) {

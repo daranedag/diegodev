@@ -1,9 +1,10 @@
+import { safeHttpUrl } from '../../lib/site-policy.mjs'
+import { Dialog, Button, ConfirmDialog, Notice, LoadingState } from '../ui'
 import { useState, useEffect } from 'react'
 import PropTypes from 'prop-types'
 import { format, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
 import {
-    XMarkIcon,
     TrashIcon,
     PencilIcon,
     PlusIcon,
@@ -37,8 +38,12 @@ function formatDate(dateStr) {
 export default function PlaceDetailModal({ place, onClose }) {
     const { t } = useTranslation()
     const { user } = useAuth()
+    const [deleteItem, setDeleteItem] = useState(null)
+    const [deleting, setDeleting] = useState(false)
+    const [actionError, setActionError] = useState(false)
     const [items, setItems] = useState([])
     const [loadingItems, setLoadingItems] = useState(true)
+    const [itemLoadError, setItemLoadError] = useState(false)
     const [showItemForm, setShowItemForm] = useState(false)
     const [editingItem, setEditingItem] = useState(null) // item object or null
     const [itemForm, setItemForm] = useState({ ...EMPTY_ITEM })
@@ -50,11 +55,13 @@ export default function PlaceDetailModal({ place, onClose }) {
 
     async function loadItems() {
         setLoadingItems(true)
+        setItemLoadError(false)
         try {
             const data = await PlacesService.getPlaceItems(place.id)
             setItems(data)
         } catch (err) {
             console.error(err)
+            setItemLoadError(true)
         } finally {
             setLoadingItems(false)
         }
@@ -91,6 +98,7 @@ export default function PlaceDetailModal({ place, onClose }) {
     async function handleItemSubmit(e) {
         e.preventDefault()
         setSavingItem(true)
+        setActionError(false)
         try {
             const payload = {
                 name: itemForm.name.trim(),
@@ -112,49 +120,45 @@ export default function PlaceDetailModal({ place, onClose }) {
             cancelItemForm()
         } catch (err) {
             console.error(err)
+            setActionError(true)
         } finally {
             setSavingItem(false)
         }
     }
 
     async function handleDeleteItem(itemId) {
+        setDeleting(true)
+        setActionError(false)
         try {
             await PlacesService.deletePlaceItem(itemId)
             setItems(prev => prev.filter(i => i.id !== itemId))
         } catch (err) {
             console.error(err)
-        }
+            setActionError(true)
+        } finally { setDeleting(false); setDeleteItem(null) }
     }
 
-    const inputClass =
-        'w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500'
-    const labelClass = 'block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1'
+    const inputClass = 'ds-control'
+    const labelClass = 'block text-xs font-medium text-muted mb-1'
 
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
-            onClick={e => e.target === e.currentTarget && onClose()}
-        >
-            <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-xl shadow-2xl border border-gray-200 dark:border-gray-700 max-h-[90vh] flex flex-col">
-                {/* Header */}
-                <div className="flex items-start justify-between px-5 pt-5 pb-3 border-b border-gray-100 dark:border-gray-700 flex-shrink-0">
+        <>
+        <Dialog open title={place.name} onClose={onClose} closeLabel={t('places.cancel')} wide busy={savingItem || deleting}>                {/* Header */}
+                <div className="flex items-start justify-between pb-4 border-b border-line">
                     <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                            <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100">
-                                {place.name}
-                            </h2>
                             <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${TYPE_STYLES[place.type] ?? TYPE_STYLES.otro}`}>
                                 {t(`places.types.${place.type}`)}
                             </span>
                         </div>
                         {/* Contact links */}
                         <div className="flex flex-wrap items-center gap-3 mt-2">
-                            {place.google_maps_url && (
+                            {safeHttpUrl(place.google_maps_url) && (
                                 <a
-                                    href={place.google_maps_url}
+                                    href={safeHttpUrl(place.google_maps_url)}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="flex items-center gap-1 text-xs text-purple-600 dark:text-purple-400 hover:underline"
+                                    className="flex items-center gap-1 text-xs text-brand hover:underline"
                                 >
                                     <MapPinIcon className="w-3.5 h-3.5" />
                                     Google Maps
@@ -163,7 +167,7 @@ export default function PlaceDetailModal({ place, onClose }) {
                             {place.phone && (
                                 <a
                                     href={`tel:${place.phone}`}
-                                    className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                                    className="flex items-center gap-1 text-xs text-muted hover:text-gray-700 dark:hover:text-gray-200"
                                 >
                                     <PhoneIcon className="w-3.5 h-3.5" />
                                     {place.phone}
@@ -179,12 +183,12 @@ export default function PlaceDetailModal({ place, onClose }) {
                                     {place.instagram.startsWith('@') ? place.instagram : `@${place.instagram}`}
                                 </a>
                             )}
-                            {place.website && (
+                            {safeHttpUrl(place.website) && (
                                 <a
-                                    href={place.website}
+                                    href={safeHttpUrl(place.website)}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                                    className="flex items-center gap-1 text-xs text-muted hover:text-gray-700 dark:hover:text-gray-200"
                                 >
                                     <GlobeAltIcon className="w-3.5 h-3.5" />
                                     {t('places.website')}
@@ -192,25 +196,23 @@ export default function PlaceDetailModal({ place, onClose }) {
                             )}
                         </div>
                         {place.notes && (
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">{place.notes}</p>
+                            <p className="text-xs text-muted mt-2">{place.notes}</p>
                         )}
                     </div>
-                    <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 flex-shrink-0 ml-2">
-                        <XMarkIcon className="w-5 h-5" />
-                    </button>
                 </div>
 
+                {actionError && <Notice tone="danger">{t('places.actionError')}</Notice>}
                 {/* Items section */}
-                <div className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-3">
+                <div className="flex flex-col gap-4 pt-5">
                     {/* Section title + add button */}
-                    <div className="flex items-center justify-between">
-                        <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-sm font-semibold text-ink">
                             {t('places.items.title')}
                         </h3>
                         {!showItemForm && (
                             <button
                                 onClick={openAddItem}
-                                className="flex items-center gap-1 text-xs text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 font-medium"
+                                className="ds-button ds-button--secondary"
                             >
                                 <PlusIcon className="w-4 h-4" />
                                 {t('places.items.add')}
@@ -222,16 +224,16 @@ export default function PlaceDetailModal({ place, onClose }) {
                     {showItemForm && (
                         <form
                             onSubmit={handleItemSubmit}
-                            className="bg-gray-50 dark:bg-gray-700/50 rounded-xl border border-gray-200 dark:border-gray-600 p-4 flex flex-col gap-3"
+                            className="bg-subtle rounded-xl border border-line p-4 flex flex-col gap-3"
                         >
-                            <p className="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                            <p className="text-xs font-semibold text-muted uppercase tracking-wide">
                                 {editingItem ? t('places.items.editItem') : t('places.items.newItem')}
                             </p>
                             {/* Name */}
                             <div>
-                                <label className={labelClass}>{t('places.items.form.name')} *</label>
+                                <label htmlFor="place-item-name" className={labelClass}>{t('places.items.form.name')} *</label>
                                 <input
-                                    name="name"
+                                    id="place-item-name" name="name"
                                     value={itemForm.name}
                                     onChange={handleItemFormChange}
                                     required
@@ -240,11 +242,11 @@ export default function PlaceDetailModal({ place, onClose }) {
                                 />
                             </div>
                             {/* Price + Date */}
-                            <div className="flex gap-3">
+                            <div className="grid gap-3 sm:grid-cols-2">
                                 <div className="flex-1">
-                                    <label className={labelClass}>{t('places.items.form.price')}</label>
+                                    <label htmlFor="place-item-price" className={labelClass}>{t('places.items.form.price')}</label>
                                     <input
-                                        name="price"
+                                        id="place-item-price" name="price"
                                         value={itemForm.price}
                                         onChange={handleItemFormChange}
                                         className={inputClass}
@@ -252,9 +254,9 @@ export default function PlaceDetailModal({ place, onClose }) {
                                     />
                                 </div>
                                 <div className="flex-1">
-                                    <label className={labelClass}>{t('places.items.form.visitedDate')}</label>
+                                    <label htmlFor="place-item-visited_date" className={labelClass}>{t('places.items.form.visitedDate')}</label>
                                     <input
-                                        name="visited_date"
+                                        id="place-item-visited_date" name="visited_date"
                                         type="date"
                                         value={itemForm.visited_date}
                                         onChange={handleItemFormChange}
@@ -264,9 +266,9 @@ export default function PlaceDetailModal({ place, onClose }) {
                             </div>
                             {/* Notes */}
                             <div>
-                                <label className={labelClass}>{t('places.items.form.notes')}</label>
+                                <label htmlFor="place-item-notes" className={labelClass}>{t('places.items.form.notes')}</label>
                                 <textarea
-                                    name="notes"
+                                    id="place-item-notes" name="notes"
                                     value={itemForm.notes}
                                     onChange={handleItemFormChange}
                                     rows={2}
@@ -279,14 +281,14 @@ export default function PlaceDetailModal({ place, onClose }) {
                                 <button
                                     type="button"
                                     onClick={cancelItemForm}
-                                    className="flex-1 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 text-xs font-medium hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                                    className="flex-1 py-1.5 rounded-lg border border-control-line text-muted text-xs font-medium hover:bg-subtle transition-colors"
                                 >
                                     {t('places.cancel')}
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={savingItem || !itemForm.name.trim()}
-                                    className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-medium hover:bg-purple-700 disabled:opacity-50 transition-colors"
+                                    className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg bg-brand-solid text-on-brand text-xs font-medium hover:bg-brand-solid/90 disabled:opacity-50 transition-colors"
                                 >
                                     <CheckIcon className="w-3.5 h-3.5" />
                                     {savingItem ? t('places.saving') : t('places.save')}
@@ -297,9 +299,11 @@ export default function PlaceDetailModal({ place, onClose }) {
 
                     {/* Items list */}
                     {loadingItems ? (
-                        <p className="text-sm text-gray-400 text-center py-4">{t('places.loading')}</p>
+                        <LoadingState label={t('places.loading')} />
+                    ) : itemLoadError ? (
+                        <Notice tone="danger" action={<Button variant="secondary" onClick={loadItems}>{t('blog.reload')}</Button>}>{t('places.actionError')}</Notice>
                     ) : items.length === 0 && !showItemForm ? (
-                        <p className="text-sm text-gray-400 dark:text-gray-500 text-center py-6">
+                        <p className="text-sm text-muted text-center py-6">
                             {t('places.items.empty')}
                         </p>
                     ) : (
@@ -315,41 +319,41 @@ export default function PlaceDetailModal({ place, onClose }) {
                                 return (
                                     <li
                                         key={item.id}
-                                        className="flex items-start justify-between gap-2 bg-gray-50 dark:bg-gray-700/40 rounded-lg px-3 py-2.5 group"
+                                        className="flex items-start justify-between gap-2 bg-subtle rounded-lg px-3 py-2.5 group"
                                     >
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center gap-2 flex-wrap">
-                                                <span className="text-sm font-medium text-gray-800 dark:text-gray-100">
+                                                <span className="text-sm font-medium text-ink">
                                                     {item.name}
                                                 </span>
                                                 {item.price && (
-                                                    <span className="text-xs font-semibold text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/20 px-1.5 py-0.5 rounded">
+                                                    <span className="text-xs font-semibold text-brand bg-brand-soft px-1.5 py-0.5 rounded">
                                                         {item.price}
                                                     </span>
                                                 )}
                                             </div>
                                             {item.notes && (
-                                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                                <p className="text-xs text-muted mt-0.5">
                                                     {item.notes}
                                                 </p>
                                             )}
-                                            <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                                            <p className="text-xs text-muted mt-1">
                                                 {datePrefix} {dateLabel}
                                             </p>
                                         </div>
                                         {/* Item actions */}
-                                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                                        <div className="flex gap-1 flex-shrink-0">
                                             <button
                                                 onClick={() => openEditItem(item)}
                                                 aria-label={t('places.edit')}
-                                                className="p-1 rounded text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 transition-colors"
+                                                className="ds-button ds-button--ghost ds-button--icon"
                                             >
                                                 <PencilIcon className="w-3.5 h-3.5" />
                                             </button>
                                             <button
-                                                onClick={() => handleDeleteItem(item.id)}
+                                                onClick={() => setDeleteItem(item)}
                                                 aria-label={t('places.delete')}
-                                                className="p-1 rounded text-gray-400 hover:text-red-500 transition-colors"
+                                                className="ds-button ds-button--ghost ds-button--icon text-danger"
                                             >
                                                 <TrashIcon className="w-3.5 h-3.5" />
                                             </button>
@@ -360,11 +364,11 @@ export default function PlaceDetailModal({ place, onClose }) {
                         </ul>
                     )}
                 </div>
-            </div>
-        </div>
+        </Dialog>
+        <ConfirmDialog open={!!deleteItem} title={t('places.delete')} description={t('places.deleteItemConfirm', { name: deleteItem?.name || '' })} confirmLabel={t('places.delete')} cancelLabel={t('places.cancel')} busy={deleting} onClose={() => setDeleteItem(null)} onConfirm={() => deleteItem && handleDeleteItem(deleteItem.id)} />
+        </>
     )
 }
-
 PlaceDetailModal.propTypes = {
     place: PropTypes.shape({
         id: PropTypes.string.isRequired,

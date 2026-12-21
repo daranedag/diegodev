@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowDownIcon, MapPinIcon } from '@heroicons/react/24/outline';
 import { ButtonLink } from '../ui';
 import { Link } from '@/navigation';
-import portrait from '../../../assets/img/perfilNuevo.png';
+import portrait from '../../../assets/img/perfilNuevo-web.jpg';
 
 const Hero = () => {
     const { t } = useTranslation();

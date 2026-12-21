@@ -145,6 +145,13 @@ textarea.ds-control { resize: vertical; }
 .ds-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 16px 20px; border-top: 1px solid rgb(var(--ds-line)); }
 html:has(dialog.ds-dialog[open]) { overflow: hidden; }
 
+@media (max-width: 480px) {
+    .ds-dialog-header, .ds-dialog-body, .ds-dialog-actions { padding: 14px; }
+    .ds-dialog-actions > .ds-button { flex: 1 1 auto; }
+    .ds-notice { flex-wrap: wrap; }
+    .ds-notice > .ds-button { margin-left: auto; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto !important; }
     .ds-spinner, .ds-skeleton { animation: none; }

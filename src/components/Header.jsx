@@ -125,7 +125,7 @@ const Header = ({ isDark, toggleTheme }) => {
 
     return (
         <header ref={headerRef} className={`sticky top-0 z-30 w-full border-b border-line ${mobileOpen ? 'bg-panel shadow-ds-sm' : 'bg-panel/95 backdrop-blur-md'}`}>
-            <a href="#main-content" className="ds-skip-link">{t('header.skipContent')}</a>
+            <a href="#main-content" onClick={closeMobile} className="ds-skip-link">{t('header.skipContent')}</a>
             <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
                 <div className="flex min-h-[72px] items-center justify-between gap-2">
                     <Link to="/" onClick={closeMobile} aria-label={t('header.homeLabel')} className="inline-flex min-h-[44px] min-w-0 shrink-0 items-center">

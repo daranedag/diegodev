@@ -3,6 +3,7 @@ import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { useTranslation } from 'react-i18next';
 import PropTypes from 'prop-types';
+import { HomeIcon } from '@heroicons/react/24/outline';
 
 const NotFound = ({ isDark, toggleTheme }) => {
     const { t } = useTranslation();
@@ -25,7 +26,7 @@ const NotFound = ({ isDark, toggleTheme }) => {
                         </span>
                         <div className="mt-10">
                             <a className="inline-flex items-center justify-center rounded-full bg-primary px-8 py-3 text-base font-medium text-white shadow-sm hover:bg-primary-variant focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 dark:focus:ring-offset-background-dark" href="/">
-                                <span className="material-symbols-outlined mr-2">home</span>
+                                <HomeIcon className="mr-2 h-5 w-5" aria-hidden="true" />
                                 {t('notfound.home')}
                             </a>
                         </div>

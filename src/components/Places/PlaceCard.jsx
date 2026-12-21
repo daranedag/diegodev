@@ -1,3 +1,4 @@
+import { safeHttpUrl } from '../../lib/site-policy.mjs'
 import PropTypes from 'prop-types'
 import { TrashIcon, PencilIcon, MapPinIcon, PhoneIcon, GlobeAltIcon } from '@heroicons/react/24/outline'
 import { useTranslation } from 'react-i18next'
@@ -25,12 +26,12 @@ export default function PlaceCard({ place, itemCount, onClick, onEdit, onDelete 
 
     return (
         <div
-            className="ds-card p-4 flex flex-col gap-2"
+            className="ds-card p-5 flex flex-col gap-3"
         >
             {/* Header row */}
             <div className="flex items-start justify-between gap-2">
                 <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-semibold text-ink break-words">
+                    <h3 className="font-heading text-xl font-semibold text-ink break-words">
                         <button type="button" onClick={onClick} className="text-left min-h-11 hover:text-brand hover:underline">{place.name}</button>
                     </h3>
                     <span className={`inline-block mt-1 text-xs px-2 py-0.5 rounded-full font-medium ${TYPE_STYLES[place.type] ?? TYPE_STYLES.otro}`}>
@@ -49,20 +50,20 @@ export default function PlaceCard({ place, itemCount, onClick, onEdit, onDelete 
 
             {/* Notes excerpt */}
             {place.notes && (
-                <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2">
+                <p className="text-sm text-muted line-clamp-2">
                     {place.notes}
                 </p>
             )}
 
             {/* Contact/links row */}
             <div className="flex flex-wrap items-center gap-3 mt-1">
-                {place.google_maps_url && (
+                {safeHttpUrl(place.google_maps_url) && (
                     <a
-                        href={place.google_maps_url}
+                        href={safeHttpUrl(place.google_maps_url)}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={e => e.stopPropagation()}
-                        className="flex items-center gap-1 text-xs text-purple-600 dark:text-purple-400 hover:underline"
+                        className="inline-flex min-h-[44px] items-center gap-1 text-sm text-brand hover:underline"
                     >
                         <MapPinIcon className="w-3.5 h-3.5" />
                         Maps
@@ -72,7 +73,7 @@ export default function PlaceCard({ place, itemCount, onClick, onEdit, onDelete 
                     <a
                         href={`tel:${place.phone}`}
                         onClick={e => e.stopPropagation()}
-                        className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                        className="inline-flex min-h-[44px] items-center gap-1 text-sm text-muted hover:text-gray-700 dark:hover:text-gray-200"
                     >
                         <PhoneIcon className="w-3.5 h-3.5" />
                         {place.phone}
@@ -89,13 +90,13 @@ export default function PlaceCard({ place, itemCount, onClick, onEdit, onDelete 
                         {place.instagram.startsWith('@') ? place.instagram : `@${place.instagram}`}
                     </a>
                 )}
-                {place.website && (
+                {safeHttpUrl(place.website) && (
                     <a
-                        href={place.website}
+                        href={safeHttpUrl(place.website)}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={e => e.stopPropagation()}
-                        className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                        className="inline-flex min-h-[44px] items-center gap-1 text-sm text-muted hover:text-gray-700 dark:hover:text-gray-200"
                     >
                         <GlobeAltIcon className="w-3.5 h-3.5" />
                         {t('places.website')}
@@ -104,8 +105,8 @@ export default function PlaceCard({ place, itemCount, onClick, onEdit, onDelete 
             </div>
 
             {/* Footer: item count */}
-            <div className="mt-1 pt-2 border-t border-gray-100 dark:border-gray-700">
-                <span className="text-xs text-gray-400 dark:text-gray-500">
+            <div className="mt-auto pt-3 border-t border-line">
+                <span className="text-xs text-muted">
                     {itemCount === 1
                         ? t('places.itemCount_one', { count: itemCount })
                         : t('places.itemCount_other', { count: itemCount })}

@@ -1,13 +1,14 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, Navigate, Link } from '@/navigation';
+import { useState, useEffect } from 'react';
+import { useParams, Link } from '@/navigation';
 import { useTranslation } from 'react-i18next';
 import DOMPurify from 'dompurify';
-import { format } from 'date-fns';
-import { es, enUS } from 'date-fns/locale';
+import { ArrowLeftIcon } from '@heroicons/react/24/outline';
+import BlogCard, { PostMeta, PostTags } from '../components/Blog/BlogCard';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import BlogService from '../services/BlogService';
 import PropTypes from 'prop-types';
+import { Button, LoadingState, Skeleton, Notice } from '../components/ui';
 
 const ALLOWED_IFRAME_HOSTS = new Set([
     'www.youtube.com',
@@ -39,193 +40,71 @@ function sanitizeBlogContent(content) {
     return documentFragment.body.innerHTML;
 }
 
-const BlogPost = ({ isDark, toggleTheme }) => {
+/** @param {{isDark: boolean, toggleTheme: () => void, initialBlogPost?: Record<string, unknown> | null}} props */
+const BlogPost = ({ isDark, toggleTheme, initialBlogPost = null }) => {
     const { slug } = useParams();
     const { t, i18n } = useTranslation();
-    const [post, setPost] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const [post, setPost] = useState(initialBlogPost);
+    const [loading, setLoading] = useState(!initialBlogPost);
+    const [error, setError] = useState(false);
     const [relatedPosts, setRelatedPosts] = useState([]);
-
-    const locale = i18n.language === 'es' ? es : enUS;
+    const [reload, setReload] = useState(0);
 
     useEffect(() => {
-        if (slug) {
-            fetchPost();
-        }
-    }, [slug, i18n.language]);
+        let cancelled = false;
+        const initial = i18n.language.startsWith('es') && initialBlogPost?.slug === slug ? initialBlogPost : null;
+        setLoading(!initial);
+        setError(false);
+        setPost(initial);
+        setRelatedPosts([]);
+        if (!slug) { setLoading(false); return; }
+        BlogService.getPostBySlug(slug, i18n.language)
+            .then(data => {
+                if (cancelled) return;
+                setPost(data);
+                setLoading(false);
+                if (data) BlogService.getRelatedPosts(data.id, i18n.language)
+                    .then(related => { if (!cancelled) setRelatedPosts(related); })
+                    .catch(err => console.warn('Error fetching related posts:', err));
+            })
+            .catch(err => {
+                if (!cancelled) { console.error('Error fetching post:', err); setError(true); setLoading(false); }
+            });
+        return () => { cancelled = true; };
+    }, [slug, i18n.language, reload, initialBlogPost]);
 
-    const fetchPost = async () => {
-        try {
-            setLoading(true);
-            const postData = await BlogService.getPostBySlug(slug, i18n.language);
-            setPost(postData);
-
-            // Obtener posts relacionados
-            if (postData) {
-                try {
-                    const related = await BlogService.getRelatedPosts(postData.id, i18n.language);
-                    setRelatedPosts(related);
-                } catch (relatedError) {
-                    // No es un error crítico, continuamos sin posts relacionados
-                    console.warn('Error obteniendo posts relacionados:', relatedError);
-                }
-            }
-
-            setError(null);
-        } catch (err) {
-            console.error('Error fetching post:', err);
-            setError('Post no encontrado');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const formatDate = (dateString) => {
-        const date = new Date(dateString);
-        return format(date, 'MMMM dd, yyyy', { locale });
-    };
-
-    if (loading) {
-        return (
-            <div className="flex min-h-screen w-full flex-col bg-canvas">
-                <Header isDark={isDark} toggleTheme={toggleTheme} />
-                <main id="main-content" tabIndex={-1} className="flex-grow flex justify-center items-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
-                </main>
-                <Footer />
-            </div>
-        );
-    }
-
-    if (error || !post) {
-        return <Navigate to="/blog" replace />;
-    }
-
-    const postTranslation = post.blog_post_translations?.[0];
-
+    const translation = post?.blog_post_translations?.[0];
     return (
         <div className="flex min-h-screen w-full flex-col bg-canvas font-sans text-ink transition-colors duration-300">
             <Header isDark={isDark} toggleTheme={toggleTheme} />
-
-            <main id="main-content" tabIndex={-1} className="flex-grow">
-                <article className="container mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-                    <div className="max-w-4xl mx-auto">
-                        {/* Header del post */}
-                        <header className="mb-8">
-                            {/* Imagen de portada */}
-                            {post.cover_image_url && (
-                                <div className="aspect-video mb-8 overflow-hidden rounded-xl">
-                                    <img
-                                        src={post.cover_image_url}
-                                        alt={postTranslation?.title}
-                                        className="w-full h-full object-cover"
-                                    />
-                                </div>
-                            )}
-
-                            {/* Título */}
-                            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-gray-900 dark:text-white mb-4">
-                                {postTranslation?.title}
-                            </h1>
-
-                            {/* Meta información */}
-                            <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600 dark:text-gray-400 mb-6">
-                                <time dateTime={post.published_at}>
-                                    {formatDate(post.published_at)}
-                                </time>
-                                {post.reading_time_minutes && (
-                                    <span>
-                                        {post.reading_time_minutes} min lectura
-                                    </span>
-                                )}
-                                {post.views_count > 0 && (
-                                    <span>
-                                        {post.views_count} vistas
-                                    </span>
-                                )}
-                            </div>
-
-                            {/* Excerpt */}
-                            {postTranslation?.excerpt && (
-                                <p className="text-lg text-gray-600 dark:text-gray-300 mb-8 border-l-4 border-purple-500 pl-4 italic">
-                                    {postTranslation.excerpt}
-                                </p>
-                            )}
-
-                            {/* Tags */}
-                            {post.blog_post_tags && post.blog_post_tags.length > 0 && (
-                                <div className="flex flex-wrap gap-2 mb-8">
-                                    {post.blog_post_tags.map((tagRelation, index) => (
-                                        <span
-                                            key={index}
-                                            className="inline-block px-3 py-1 text-sm font-medium bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 rounded-full"
-                                        >
-                                            {tagRelation.blog_tags?.blog_tag_translations?.[0]?.name}
-                                        </span>
-                                    ))}
-                                </div>
-                            )}
-                        </header>
-
-                        {/* Contenido del post */}
-                        <div
-                            className="prose prose-lg dark:prose-invert max-w-none blog-content"
-                            dangerouslySetInnerHTML={{
-                                __html: sanitizeBlogContent(postTranslation?.content)
-                            }}
-                        />
-
-                        {/* Posts relacionados */}
-                        {relatedPosts.length > 0 && (
-                            <section className="mt-16 pt-16 border-t border-gray-200 dark:border-gray-700">
-                                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-8">
-                                    {t('blog.relatedPosts', 'Posts relacionados')}
-                                </h2>
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                    {relatedPosts.map((relatedPost) => (
-                                        <article
-                                            key={relatedPost.id}
-                                            className="group bg-white dark:bg-gray-800 rounded-lg shadow-md hover:shadow-lg transition-shadow overflow-hidden"
-                                        >
-                                            {relatedPost.cover_image_url && (
-                                                <div className="aspect-video overflow-hidden">
-                                                    <img
-                                                        src={relatedPost.cover_image_url}
-                                                        alt={relatedPost.blog_post_translations?.[0]?.title}
-                                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                                    />
-                                                </div>
-                                            )}
-                                            <div className="p-4">
-                                                <h3 className="font-semibold text-gray-900 dark:text-white mb-2 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
-                                                    <Link to={`/blog/${relatedPost.slug}`}>
-                                                        {relatedPost.blog_post_translations?.[0]?.title}
-                                                    </Link>
-                                                </h3>
-                                                {relatedPost.blog_post_translations?.[0]?.excerpt && (
-                                                    <p className="text-sm text-gray-600 dark:text-gray-300 line-clamp-2">
-                                                        {relatedPost.blog_post_translations[0].excerpt}
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </article>
-                                    ))}
-                                </div>
-                            </section>
-                        )}
-                    </div>
-                </article>
+            <main id="main-content" tabIndex={-1} className="flex-1">
+                <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-14 lg:px-12">
+                    <Link to="/blog" className="inline-flex min-h-[44px] items-center gap-2 font-semibold text-brand hover:underline"><ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />{t('blog.back')}</Link>
+                    {loading ? <LoadingState label={t('blog.loading')}><div className="mt-6 space-y-4"><Skeleton className="h-12 w-3/4" /><Skeleton className="h-5 w-1/3" /><Skeleton className="aspect-video w-full" /><Skeleton className="h-5 w-full" /><Skeleton className="h-5 w-4/5" /></div></LoadingState>
+                    : error || !post || !translation ? <div className="ds-card mt-6 flex flex-col items-start gap-4 p-6"><Notice tone={error ? 'danger' : 'info'}>{t(error ? 'blog.loadError' : 'blog.notFound')}</Notice><Button onClick={() => setReload(value => value + 1)}>{t('blog.reload')}</Button></div>
+                    : <>
+                        <article className="mt-6">
+                            <header className="mx-auto max-w-3xl space-y-4">
+                                <PostMeta post={post} />
+                                <h1 className="break-words font-heading text-4xl font-bold leading-tight tracking-tight text-ink sm:text-5xl">{translation.title}</h1>
+                                {translation.excerpt && <p className="text-lg leading-relaxed text-muted sm:text-xl">{translation.excerpt}</p>}
+                                <PostTags post={post} />
+                            </header>
+                            {post.cover_image_url && <div className="my-8 aspect-video overflow-hidden rounded-ds-xl border border-line bg-subtle"><img src={post.cover_image_url} alt="" className="h-full w-full object-cover" /></div>}
+                            {translation.content === undefined
+                                ? <LoadingState label={t('blog.loading')}><div className="mx-auto mt-8 max-w-3xl space-y-4"><Skeleton className="h-5 w-full" /><Skeleton className="h-5 w-4/5" /><Skeleton className="h-5 w-full" /></div></LoadingState>
+                                : <div className="blog-content mx-auto mt-8 max-w-3xl" dangerouslySetInnerHTML={{ __html: sanitizeBlogContent(translation.content) }} />}
+                        </article>
+                        {relatedPosts.length > 0 && <section className="mt-16 border-t border-line pt-8" aria-labelledby="related-title">
+                            <h2 id="related-title" className="mb-6 font-heading text-2xl font-semibold text-ink">{t('blog.relatedPosts')}</h2>
+                            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">{relatedPosts.map(item => <BlogCard key={item.id} post={item} related />)}</div>
+                        </section>}
+                    </>}
+                </div>
             </main>
-
             <Footer />
         </div>
     );
 };
-
-BlogPost.propTypes = {
-    isDark: PropTypes.bool.isRequired,
-    toggleTheme: PropTypes.func.isRequired,
-};
-
+BlogPost.propTypes = { isDark: PropTypes.bool.isRequired, toggleTheme: PropTypes.func.isRequired, initialBlogPost: PropTypes.object };
 export default BlogPost;
