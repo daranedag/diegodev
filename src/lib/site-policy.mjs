@@ -1,4 +1,4 @@
-export const SITE_ORIGIN = 'https://diegui.dev';
+export const SITE_ORIGIN = 'https://www.diegui.dev';
 export const PRIVATE_PATHS = ['/kanban', '/places', '/mtg', '/design-system', '/api'];
 
 // Publishing is deliberately opt-in and impossible on a preview deployment.

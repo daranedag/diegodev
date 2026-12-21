@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isIndexable, PUBLIC_PAGES, PRIVATE_PATHS, blogPath } from '../src/lib/site-policy.mjs';
+import { isIndexable, PUBLIC_PAGES, PRIVATE_PATHS, SITE_ORIGIN, blogPath } from '../src/lib/site-policy.mjs';
 import { shouldHandleGameKey } from '../src/lib/game-keyboard.mjs';
 import { readFileSync } from 'node:fs';
 import { getProjects, filterProjects } from '../src/data/projects.js';
@@ -9,6 +9,13 @@ const css = readFileSync(new URL('../src/styles/design-system.css', import.meta.
 const palette = selector => Object.fromEntries([...css.match(new RegExp(selector + '\\s*\\{([^}]+)\\}'))[1].matchAll(/--ds-([\w-]+):\s*(\d+ \d+ \d+);/g)].map(([, key, value]) => [key, value.split(' ').map(Number)]));
 const light = palette(':root');
 const dark = {...light, ...palette(':root\\.dark')};
+test('canonical URLs follow the verified www production domain', () => {
+    assert.equal(SITE_ORIGIN, 'https://www.diegui.dev');
+    for (const path of ['privacidad', 'condiciones-del-servicio', 'eliminacion-de-datos']) {
+        const html = readFileSync(new URL(`../public/${path}/index.html`, import.meta.url), 'utf8');
+        assert.ok(html.includes(`rel="canonical" href="${SITE_ORIGIN}/${path}"`));
+    }
+});
 const luminance = color => color.map(n => n / 255).map(n => n <= 0.04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4).reduce((s, n, i) => s + n * [.2126, .7152, .0722][i], 0);
 const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + .05) / (Math.min(luminance(a), luminance(b)) + .05);
 for (const [theme, colors] of [['light', light], ['dark', dark]]) {
