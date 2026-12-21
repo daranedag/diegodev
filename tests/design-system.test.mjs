@@ -4,6 +4,7 @@ import { isIndexable, PUBLIC_PAGES, PRIVATE_PATHS, SITE_ORIGIN, blogPath } from 
 import { shouldHandleGameKey } from '../src/lib/game-keyboard.mjs';
 import { readFileSync } from 'node:fs';
 import { getProjects, filterProjects } from '../src/data/projects.js';
+import { blogCoverAttempt, blogCoverProps, isBlogImageKitCover } from '../src/lib/blog-cover.mjs';
 
 const css = readFileSync(new URL('../src/styles/design-system.css', import.meta.url), 'utf8');
 const palette = selector => Object.fromEntries([...css.match(new RegExp(selector + '\\s*\\{([^}]+)\\}'))[1].matchAll(/--ds-([\w-]+):\s*(\d+ \d+ \d+);/g)].map(([, key, value]) => [key, value.split(' ').map(Number)]));
@@ -36,6 +37,36 @@ for (const [theme, colors] of [['light', light], ['dark', dark]]) {
 test('shared control minimum and reduced motion', () => {
     assert.match(css, /--ds-control-size:\s*44px/);
     assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+});
+
+test('Blog uses bounded responsive ImageKit variants without browser credentials', () => {
+    const original = 'https://ik.imagekit.io/daranedag/perfil2.jpg?updatedAt=1761438263597';
+    const cover = blogCoverProps(original, { featured: true });
+    assert.equal(cover.crossOrigin, 'anonymous');
+    assert.equal(new URL(cover.src).searchParams.get('updatedAt'), '1761438263597');
+    assert.equal(new URL(cover.src).searchParams.get('tr'), 'w-768,q-80');
+    for (const width of [480, 768, 1200]) {
+        const candidate = cover.srcSet.split(', ').find(item => item.endsWith(` ${width}w`));
+        assert.ok(candidate);
+        assert.equal(new URL(candidate.split(' ')[0]).searchParams.get('tr'), `w-${width},q-80`);
+    }
+    assert.notEqual(cover.sizes, blogCoverProps(original).sizes);
+    assert.notEqual(cover.sizes, blogCoverProps(original, { detail: true }).sizes);
+    assert.deepEqual(blogCoverAttempt(original, 0, { featured: true }), cover);
+    assert.deepEqual(blogCoverAttempt(original, 1), { src: original, crossOrigin: 'anonymous' });
+    assert.deepEqual(blogCoverAttempt(original, 2), { src: original });
+    assert.equal(blogCoverAttempt(original, 3), null);
+    for (const url of [
+        'https://example.com/image.jpg', 'https://ik.imagekit.io/other/image.jpg',
+        'https://ik.imagekit.io.evil.example/daranedag/image.jpg',
+        'https://ik.imagekit.io/daranedag/image.png?ik-s=test',
+        'https://ik.imagekit.io/daranedag/tr:w-400/image.jpg',
+        'https://ik.imagekit.io/daranedag/image.svg', '/local/image.jpg',
+    ]) {
+        assert.equal(isBlogImageKitCover(url), false);
+        assert.deepEqual(blogCoverProps(url), { src: url });
+        assert.equal(blogCoverAttempt(url, 1), null);
+    }
 });
 
 test('responsive home image variants are WebP and smaller than their originals', () => {

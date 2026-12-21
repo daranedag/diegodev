@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { validateOperation as validate } from '../src/server/data-policy.mjs';
 import { PREVIEW_ORIGIN, previewPageRedirects, safeHttpUrl, validateSocialSignIn } from '../src/lib/site-policy.mjs';
 import { validateNeonEnvironment } from '../src/server/neon-environment.mjs';
+import { BLOG_PAGE_SIZE, initialBlogOperation, matchingBlogSeed } from '../src/lib/blog-list.mjs';
 
 const neonEnv = (branch, vercelEnv) => {
     const endpoint = branch === 'production' ? 'ep-gentle-dust-b6l5zsae' : 'ep-crimson-wave-b6nx0i2s';
@@ -67,6 +68,31 @@ test('blog is public but always published and language-scoped', () => {
     assert.equal(q.params.get('status'),'eq.published');
     assert.throws(() => validate('blog_posts',{op:'select',select:blogFields,filters:[eq('status','draft'),eq('blog_post_translations.language_code','es')]}));
     assert.throws(() => validate('blog_posts',{op:'select',select:'*'}));
+});
+
+test('SSR blog uses the public published-only list with bounded pagination and exact count', () => {
+    for (const language of ['es', 'en']) {
+        const query = validate('blog_posts', initialBlogOperation(language));
+        assert.equal(query.public, true);
+        assert.equal(query.method, 'GET');
+        assert.equal(query.params.get('status'), 'eq.published');
+        assert.equal(query.params.get('blog_post_translations.language_code'), `eq.${language}`);
+        assert.equal(query.params.get('offset'), '0');
+        assert.equal(query.params.get('limit'), String(BLOG_PAGE_SIZE));
+        assert.equal(query.params.get('order'), 'published_at.desc');
+        assert.equal(query.count, true);
+        assert.ok(!query.params.get('select').includes(',content'));
+    }
+});
+
+test('SSR blog snapshot is reused only for the matching language, first page and no retry', () => {
+    const initial = { language: 'es', posts: [], totalPages: 0 };
+    assert.equal(matchingBlogSeed(initial, 'es', 0, 0), initial);
+    assert.equal(matchingBlogSeed(initial, 'es-CL', 0, 0), initial);
+    assert.equal(matchingBlogSeed(initial, 'en', 0, 0), null);
+    assert.equal(matchingBlogSeed(initial, 'es', 1, 0), null);
+    assert.equal(matchingBlogSeed(initial, 'es', 0, 1), null);
+    assert.equal(matchingBlogSeed(null, 'es', 0, 0), null);
 });
 test('private reads use approved projections and filters', () => {
     const q = validate('kanban_cards',{op:'select',select:'id, title, position',filters:[{op:'in',field:'column_id',value:[id]}]});

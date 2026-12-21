@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowRightIcon, ClockIcon } from '@heroicons/react/24/outline';
 import { Link } from '@/navigation';
 import { Badge } from '../ui';
+import BlogCover from './BlogCover';
 
 export function PostMeta({ post }) {
     const { t, i18n } = useTranslation();
@@ -21,7 +22,7 @@ export function PostTags({ post, limit = Infinity }) {
     return names.length > 0 && <ul className="flex flex-wrap gap-2">{[...new Set(names)].slice(0, limit).map(name => <li key={name}><Badge tone="brand">{name}</Badge></li>)}</ul>;
 }
 
-export default function BlogCard({ post, featured = false, related = false }) {
+export default function BlogCard({ post, featured = false, related = false, priority = featured }) {
     const { t } = useTranslation();
     const title = post.blog_post_translations?.[0]?.title || post.title || t('blog.untitled');
     const excerpt = post.blog_post_translations?.[0]?.excerpt || post.excerpt || post.description;
@@ -30,7 +31,7 @@ export default function BlogCard({ post, featured = false, related = false }) {
     return (
         <article className={`min-w-0 ${featured ? 'sm:col-span-2 lg:col-span-3' : ''}`}>
             <Link to={`/blog/${post.slug}`} className={`group grid h-full overflow-hidden rounded-ds-lg border border-line bg-panel text-ink transition-colors hover:border-brand ${featured && cover ? 'lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center' : 'grid-rows-[auto_1fr]'}`}>
-                {cover && <div className="aspect-[16/10] overflow-hidden bg-subtle"><img src={cover} alt="" loading={featured ? 'eager' : 'lazy'} decoding="async" className="h-full w-full object-cover" /></div>}
+                {cover && <div className="aspect-[16/10] overflow-hidden bg-subtle"><BlogCover source={cover} featured={featured} priority={priority} /></div>}
                 <div className={`flex min-w-0 flex-col items-start gap-3 ${featured ? 'p-6 sm:p-8 lg:p-10' : 'p-5 sm:p-6'}`}>
                     <PostMeta post={post} />
                     <Heading className={`font-heading font-semibold leading-tight tracking-tight group-hover:text-brand ${featured ? 'text-2xl sm:text-3xl' : 'text-xl'}`}>{title}</Heading>

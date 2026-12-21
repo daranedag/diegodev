@@ -1,4 +1,5 @@
 import { neon } from '@/data-client'
+import { BLOG_LIST_SELECT, normalizeBlogLanguage } from '../lib/blog-list.mjs';
 
 export class BlogService {
     static async getPosts({
@@ -10,29 +11,11 @@ export class BlogService {
     } = {}) {
         try {
             // Normalizar el código de idioma (es-CL -> es, en-US -> en)
-            const normalizedLanguage = language.split('-')[0];
+            const normalizedLanguage = normalizeBlogLanguage(language);
 
             let query = neon
                 .from('blog_posts')
-                .select(`
-                    id,
-                    slug,
-                    cover_image_url,
-                    published_at,
-                    views_count,
-                    reading_time_minutes,
-                    blog_post_translations!inner(
-                        title,
-                        excerpt,
-                        meta_description
-                    ),
-                    blog_post_tags(
-                        blog_tags(
-                            slug,
-                            blog_tag_translations!inner(name)
-                        )
-                    )
-                `, { count: 'exact' })
+                .select(BLOG_LIST_SELECT, { count: 'exact' })
                 .eq('status', 'published')
                 .eq('blog_post_translations.language_code', normalizedLanguage)
                 .order('published_at', { ascending: false })

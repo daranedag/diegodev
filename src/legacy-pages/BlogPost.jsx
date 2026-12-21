@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import DOMPurify from 'dompurify';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import BlogCard, { PostMeta, PostTags } from '../components/Blog/BlogCard';
+import BlogCover from '../components/Blog/BlogCover';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import BlogService from '../services/BlogService';
@@ -90,7 +91,7 @@ const BlogPost = ({ isDark, toggleTheme, initialBlogPost = null }) => {
                                 {translation.excerpt && <p className="text-lg leading-relaxed text-muted sm:text-xl">{translation.excerpt}</p>}
                                 <PostTags post={post} />
                             </header>
-                            {post.cover_image_url && <div className="my-8 aspect-video overflow-hidden rounded-ds-xl border border-line bg-subtle"><img src={post.cover_image_url} alt="" className="h-full w-full object-cover" /></div>}
+                            {post.cover_image_url && <div className="my-8 aspect-video overflow-hidden rounded-ds-xl border border-line bg-subtle"><BlogCover source={post.cover_image_url} detail priority /></div>}
                             {translation.content === undefined
                                 ? <LoadingState label={t('blog.loading')}><div className="mx-auto mt-8 max-w-3xl space-y-4"><Skeleton className="h-5 w-full" /><Skeleton className="h-5 w-4/5" /><Skeleton className="h-5 w-full" /></div></LoadingState>
                                 : <div className="blog-content mx-auto mt-8 max-w-3xl" dangerouslySetInnerHTML={{ __html: sanitizeBlogContent(translation.content) }} />}
