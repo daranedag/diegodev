@@ -22,7 +22,6 @@
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "preview": "vite preview",
-        "deploy": "pnpm run build && gh-pages -d dist",
         "mtg:import-meta": "node scripts/import-mtgtop8-meta.mjs",
         "mtg:import-market": "node scripts/import-mtgjson-market-data.mjs"
     },
