@@ -29,32 +29,17 @@ export class MtgAgentService {
     }
 
     /**
-     * Invokes the analyze-deck edge function and returns the analysis result.
+     * Invokes the same-origin Next.js analysis endpoint and returns the analysis result.
      * @param {string} rawDecklist - Raw paste (Arena or plain text format)
      * @param {string} formatSlug  - 'standard' | 'modern' | 'pauper'
      * @param {string|null} deckName - Optional deck label
      */
     static async analyzeDecklist(rawDecklist, formatSlug, deckName = null) {
-        if (typeof neon.analyzeDeck === 'function') return neon.analyzeDeck({ raw_decklist: rawDecklist, format_slug: formatSlug, deck_name: deckName });
-        const { data: session, error } = await neon.auth.token();
-        if (error || !session?.token) throw new Error('Inicia sesión para analizar tu mazo.');
-        const endpoint = import.meta.env?.VITE_ANALYZE_DECK_URL;
-        if (!endpoint) throw new Error('El análisis requiere el BFF de Next.js.');
-        const response = await fetch(endpoint, {
-            method: 'POST',
-            headers: {
-                Authorization: `Bearer ${session.token}`,
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                raw_decklist: rawDecklist,
-                format_slug: formatSlug,
-                deck_name: deckName,
-            }),
+        return neon.analyzeDeck({
+            raw_decklist: rawDecklist,
+            format_slug: formatSlug,
+            deck_name: deckName,
         });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error ?? 'Analysis failed');
-        return data;
     }
 
     /**

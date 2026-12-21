@@ -1,16 +1,10 @@
-# Servicio de análisis de mazos
+# Motor de análisis MTG
 
-Servicio independiente en Vercel, región `gru1`, con consultas a Neon Data API y autenticación mediante los JWT de Neon Auth.
+Este directorio contiene el motor de análisis compartido que utiliza el BFF de Next.js. No es un proyecto de Vercel independiente ni requiere una instalación de dependencias propia.
 
-- Proyecto: `diegodev-api` (`prj_n5wgEX0iLyIlWAW7pHUNCQhrVmDV`).
-- Equipo: Diego Araneda's projects (`team_H9dRefsL7wFLUIZMoOnT2vkQ`).
-- Producción: `https://diegodev-api.vercel.app/api/analyze-deck`.
-- Entorno: Node.js 24.
+- Endpoint actual: `POST /api/mtg/analyze`, definido en `src/app/api/mtg/analyze/route.ts`.
+- Motor: `lib/analyze-deck.ts`.
+- La ruta Next.js valida el origen y la sesión, y entrega al motor la configuración de Neon de la rama correspondiente. No se exponen claves ni tokens administrativos al navegador.
+- El análisis estructural, la legalidad, la comparación con el metajuego y las recomendaciones conservan la implementación existente. El enriquecimiento opcional con LLM depende de la configuración de servidor.
 
-Configurar `NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL` y `NEON_DATA_API_URL` para la rama de destino. Son URLs públicas; el servicio no utiliza una conexión administrativa de PostgreSQL. Las consultas privadas llevan el token del usuario, y las lecturas públicas llevan un token anónimo emitido por Neon.
-
-El análisis estructural, la legalidad, la comparación con el meta y las recomendaciones funcionan con los datos migrados. El enriquecimiento opcional con un modelo de lenguaje conserva la integración anterior (`INSFORGE_URL` y `INSFORGE_AI_KEY`) y no está configurado en el nuevo servicio, porque el proyecto anterior no está disponible. Si falta esa configuración, se usa el análisis basado en reglas y datos, como en la implementación original.
-
-Desde este directorio, ejecutar `npm ci` y `npm run check` antes de desplegar. `package-lock.json` mantiene las dependencias del servicio independientes del sitio Vite. Al desplegar, enviar únicamente el contenido de `backend/`; no incluir archivos `.env`, respaldos ni el código del sitio.
-
-Las URLs individuales de despliegue conservan la protección de Vercel. La aplicación consume la URL principal de producción, con su propia validación de JWT y cuotas de análisis. No necesita enlaces compartidos ni credenciales de Vercel en el navegador.
+Desde la raíz, utilizar `pnpm install --frozen-lockfile`, `pnpm run typecheck:next`, `pnpm run test:bff` y `pnpm run build:next`. El despliegue corresponde al proyecto Next.js principal; no desplegar `backend/` por separado.

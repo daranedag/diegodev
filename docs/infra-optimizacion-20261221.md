@@ -38,9 +38,17 @@ No hay evidencia suficiente para reducir capacidad, introducir un caché general
 
 ## Pendientes de seguimiento
 
-1. Probar el refresco real en Preview, publicar el workflow y confirmar la siguiente ingesta de precios (incluidas fechas y cobertura).
+1. Workflow publicado en `main`; prueba manual de producción completada (ver resultados abajo). Confirmar la primera ejecución programada y su cobertura.
 2. Revisar métricas Vercel y Neon después de siete días, incluyendo el cron. Identificar rutas lentas antes de aplicar caché o cambiar capacidad.
 3. Confirmar la publicación de la regla de rate limiting en modo Log y revisar resultados antes de cualquier bloqueo (punto 3).
-4. Comprobar tráfico y consumidores del proyecto independiente `diegodev-api`: la consulta de métricas devolvió acceso denegado/no encontrado. El BFF nuevo llama a código compartido de `backend/`, y el cliente Vite conserva el fallback antiguo. No eliminar el proyecto, el fallback ni el código compartido sin confirmar dependencias y autorizar su retiro.
+4. El usuario confirmó el retiro del proyecto independiente de análisis en Vercel. El cliente solo utiliza el BFF de Next.js; se retiraron el fallback, la URL de ejemplo y los archivos de despliegue independiente, conservando el motor de análisis compartido. La publicación de esta limpieza y la prueba autenticada del analizador quedan pendientes.
 
 No se cambiaron configuraciones de Vercel o Neon, ni se eliminaron ramas, ni se desplegaron cambios.
+
+## Verificación de la primera importación manual (21/12/2026)
+
+- GitHub Actions [ejecución #79](https://github.com/daranedag/diegodev/actions/runs/50927359427): `success`; MTGJSON completado y MTGTop8 omitido intencionalmente.
+- Neon production: ingesta `completed` a las 23:42:55 UTC; 37.020 cartas actualizadas de 37.236 registros existentes (99,42%). Todas las filas refrescadas tienen `price_date` del 21/12/2026.
+- Cobertura total: 33.297 cartas con al menos un precio (89,42%), frente a 33.333 (89,52%) antes de la actualización. Card Kingdom: 32.082 (antes 32.219); TCGplayer: 32.946 (antes 32.725). No se detectaron precios negativos.
+- Las 216 filas que no se refrescaron conservan fechas anteriores; ninguna contiene precios no nulos. No se eliminaron registros. La causa exacta de la falta de coincidencia necesita revisión del proveedor si se requiere cobertura total.
+- Primera ejecución automática prevista: lunes 28 de diciembre, 08:17 UTC (05:17 hora de Chile). Revisar métricas tras esa ejecución.

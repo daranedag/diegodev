@@ -116,7 +116,7 @@ try {
         const analyze = target.startsWith('https://')
             ? request => fetch(target, { method: request.method, headers: request.headers, body: request.body, duplex: 'half' })
             : (await import(pathToFileURL(resolve(target)).href)).default;
-        const request = token => new Request('https://diegodev-api.test/api/analyze-deck', {
+        const request = token => new Request('https://diegui.test/api/mtg/analyze', {
             method: 'POST',
             headers: { Origin: origin, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
             body: JSON.stringify({ raw_decklist: '60 Mountain', format_slug: 'standard' }),

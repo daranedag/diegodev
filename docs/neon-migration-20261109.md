@@ -69,7 +69,7 @@ La función `auth.uid()` devuelve el UUID anterior únicamente cuando el correo 
 
 El usuario autorizó explícitamente aplicar y verificar la migración en prueba y producción. Ambas ramas tienen la API de datos, las políticas nuevas y los dominios registrados. Las tres RPC privadas de la aplicación tienen permisos de ejecución explícitos para `authenticated`. No se concedieron membresías al propietario para simular usuarios: se verificó el acceso mediante cuentas desechables y peticiones HTTP normales.
 
-La aplicación alojada en GitHub Pages permanece sin cambios mientras el código del sitio no se publique. El nuevo servicio de análisis ya está desplegado en Vercel, conectado a Neon:
+Registro histórico de noviembre de 2026: la aplicación alojada en GitHub Pages permanecía sin cambios mientras el servicio independiente de análisis se desplegaba en Vercel, conectado a Neon. El servicio se retiró en diciembre; el endpoint vigente es `POST /api/mtg/analyze` del proyecto principal Next.js. Los detalles siguientes describen únicamente el despliegue histórico:
 
 - Proyecto `diegodev-api`, ID `prj_n5wgEX0iLyIlWAW7pHUNCQhrVmDV`.
 - Equipo Diego Araneda's projects, ID `team_H9dRefsL7wFLUIZMoOnT2vkQ`.

@@ -5,6 +5,22 @@ import { PREVIEW_ORIGIN, previewPageRedirects, safeHttpUrl, validateSocialSignIn
 import { validateNeonEnvironment } from '../src/server/neon-environment.mjs';
 import { BLOG_PAGE_SIZE, initialBlogOperation, matchingBlogSeed } from '../src/lib/blog-list.mjs';
 import { ENFORCED_CSP, REPORT_ONLY_CSP, securityHeaders, isJsonContentType } from '../src/lib/security-policy.mjs';
+import { neon } from '../src/data-client.js';
+
+test('MTG analysis uses the same-origin BFF and session cookies', async t => {
+    const payload = { raw_decklist: '60 Mountain', format_slug: 'standard', deck_name: null };
+    const result = { data_available: true };
+    const fetchMock = t.mock.method(globalThis, 'fetch', async (url, options) => {
+        assert.equal(url, '/api/mtg/analyze');
+        assert.equal(options.credentials, 'same-origin');
+        assert.equal(options.method, 'POST');
+        assert.equal(options.headers.Authorization, undefined);
+        assert.deepEqual(JSON.parse(options.body), payload);
+        return Response.json(result);
+    });
+    assert.deepEqual(await neon.analyzeDeck(payload), result);
+    assert.equal(fetchMock.mock.callCount(), 1);
+});
 
 test('strict CSP candidate is observational and never replaces current enforcement', () => {
     for (const env of [{ NODE_ENV: 'production', VERCEL_ENV: 'production' }, { NODE_ENV: 'production', VERCEL_ENV: 'preview' }]) {
