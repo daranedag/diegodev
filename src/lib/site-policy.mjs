@@ -1,4 +1,5 @@
 export const SITE_ORIGIN = 'https://www.diegui.dev';
+export const PREVIEW_ORIGIN = 'https://diegodev-git-preview-diego-aranedas-projects.vercel.app';
 export const PRIVATE_PATHS = ['/kanban', '/places', '/mtg', '/design-system', '/api'];
 
 // Publishing is deliberately opt-in and impossible on a preview deployment.
@@ -17,6 +18,27 @@ export const PUBLIC_PAGES = {
     '/games/cryptogram': ['Cryptogram', 'Desafío de descifrado de palabras y mensajes.'],
     '/games/tantrix': ['Tantrix', 'Desafío de lógica y conexiones de colores.'],
 };
+
+// Vercel assigns a new hostname to every deployment. Auth cookies and callback
+// URLs must instead use the branch alias already trusted by Neon Auth.
+// Limit this to page routes of this project's preview branch, not APIs/assets.
+/**
+ * @param {Record<string, string | undefined>} env
+ * @returns {Array<{source: string, destination: string, permanent: boolean, has: [{type: 'host', value: string}]}>}
+ */
+export function previewPageRedirects(env) {
+    if (env.VERCEL !== '1' || env.VERCEL_ENV !== 'preview' || env.VERCEL_GIT_COMMIT_REF !== 'preview' || env.NEON_BRANCH !== 'preview') return [];
+    const host = env.VERCEL_URL;
+    const alias = new URL(PREVIEW_ORIGIN).hostname;
+    if (!host || host === alias || !/^diegodev-[a-z0-9]+-diego-aranedas-projects\.vercel\.app$/.test(host)) return [];
+    const pages = [...Object.keys(PUBLIC_PAGES), ...PRIVATE_PATHS.filter(path => path !== '/api'), '/blog/:slug', '/privacidad', '/condiciones-del-servicio', '/eliminacion-de-datos'];
+    return pages.map(source => ({
+        source,
+        destination: PREVIEW_ORIGIN + source,
+        permanent: false,
+        has: [{ type: 'host', value: host.replace(/\./g, '\\.') }],
+    }));
+}
 
 export function safeHttpUrl(value) {
     if (typeof value !== 'string') return null;

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateOperation as validate } from '../src/server/data-policy.mjs';
-import { safeHttpUrl, validateSocialSignIn } from '../src/lib/site-policy.mjs';
+import { PREVIEW_ORIGIN, previewPageRedirects, safeHttpUrl, validateSocialSignIn } from '../src/lib/site-policy.mjs';
 import { validateNeonEnvironment } from '../src/server/neon-environment.mjs';
 
 const neonEnv = (branch, vercelEnv) => {
@@ -33,6 +33,30 @@ test('Neon requires matching branch and service endpoints for each environment',
         { ...prod, NEON_DATA_API_URL: preview.NEON_DATA_API_URL },
         { ...prod, NEON_AUTH_COOKIE_SECRET: 'short' },
     ]) assert.throws(() => validateNeonEnvironment(invalid));
+});
+
+test('unique Vercel Preview hosts redirect pages to the trusted branch alias only', () => {
+    const host = 'diegodev-pk9wzdg60-diego-aranedas-projects.vercel.app';
+    const env = { VERCEL: '1', VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'preview', NEON_BRANCH: 'preview', VERCEL_URL: host };
+    const rules = previewPageRedirects(env);
+    assert.equal(rules.find(rule => rule.source === '/').destination, PREVIEW_ORIGIN + '/');
+    assert.equal(rules.find(rule => rule.source === '/kanban').destination, PREVIEW_ORIGIN + '/kanban');
+    assert.equal(rules.find(rule => rule.source === '/blog/:slug').destination, PREVIEW_ORIGIN + '/blog/:slug');
+    for (const rule of rules) {
+        assert.equal(rule.permanent, false);
+        assert.equal(rule.has[0].type, 'host');
+        const pattern = new RegExp(`^${rule.has[0].value}$`);
+        assert.ok(pattern.test(host));
+        assert.equal(pattern.test(new URL(PREVIEW_ORIGIN).hostname), false);
+        assert.equal(pattern.test('diegodev-pk9wzdg60-diego-aranedas-projectsXvercelYapp'), false);
+        assert.ok(!rule.source.startsWith('/api') && !rule.source.startsWith('/_next'));
+    }
+    for (const invalid of [
+        { ...env, VERCEL: undefined }, { ...env, VERCEL_ENV: 'production' },
+        { ...env, VERCEL_GIT_COMMIT_REF: 'other' }, { ...env, NEON_BRANCH: 'production' },
+        { ...env, VERCEL_URL: new URL(PREVIEW_ORIGIN).hostname }, { ...env, VERCEL_URL: 'www.diegui.dev' },
+        { ...env, VERCEL_URL: 'unrelated.vercel.app' }, { ...env, VERCEL_URL: undefined },
+    ]) assert.deepEqual(previewPageRedirects(invalid), []);
 });
 const id = '12345678-1234-1234-1234-123456789abc';
 const eq = (field, value) => ({ op: 'eq', field, value });

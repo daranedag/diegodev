@@ -14,6 +14,14 @@ Alias estable: https://diegodev-git-preview-diego-aranedas-projects.vercel.app
   sesión; el conector sigue las redirecciones, por lo que el estado final es 200.
 - El login interactivo con Google, persistencia tras recarga, cierre de sesión,
   CRUD, aislamiento entre dos cuentas y análisis MTG requieren prueba real.
+- Seguimiento: el despliegue `095c9a4` recibió `403 INVALID_CALLBACKURL` al
+  iniciar sesión desde su hostname único, no desde el alias registrado. Se
+  añadieron redirecciones temporales de las páginas del hostname único de
+  cada build de la rama `preview` hacia el alias estable, preservando rutas y
+  sin redirigir endpoints ni recursos estáticos. Se mantiene la comprobación
+  de mismo origen de los callbacks. Pendiente comprobar tras un nuevo build;
+  el alias estable puede usarse inmediatamente. No se añadieron dominios
+  efímeros a Neon ni se cambiaron los permisos de producción.
 - En producción Google sigue configurado con claves compartidas de Neon,
   destinadas a desarrollo y preproducción según la documentación oficial.
   Usar credenciales OAuth propias antes de publicar Next.js; no modificar las

@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
-import { isIndexable, PRIVATE_PATHS } from './src/lib/site-policy.mjs';
+import { isIndexable, PRIVATE_PATHS, previewPageRedirects } from './src/lib/site-policy.mjs';
 
 // Local preview values override old environment values; never put secrets in nextConfig.env.
 const localFile = '.env.neon-preview.local';
@@ -44,7 +44,10 @@ const nextConfig: NextConfig = {
         ];
     },
     async redirects() {
-        return legacyRoutes.map(([source, destination]) => ({ source, destination, permanent: true }));
+        return [
+            ...previewPageRedirects(process.env),
+            ...legacyRoutes.map(([source, destination]) => ({ source, destination, permanent: true })),
+        ];
     },
     async rewrites() {
         return ['privacidad', 'condiciones-del-servicio', 'eliminacion-de-datos'].map(path => ({
