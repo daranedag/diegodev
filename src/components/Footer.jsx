@@ -31,7 +31,7 @@ const Footer = () => {
                 <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
                     <p className="text-sm text-muted">{t('footer.copyright', { year: new Date().getFullYear() })}</p>
                     <nav aria-label={t('footer.legal')} className="flex flex-wrap gap-x-5 gap-y-1">
-                        {[['/privacidad/','privacy'],['/condiciones-del-servicio/','terms'],['/eliminacion-de-datos/','dataDeletion']].map(([href,key]) =>
+                        {[['/privacidad','privacy'],['/condiciones-del-servicio/','terms'],['/eliminacion-de-datos/','dataDeletion']].map(([href,key]) =>
                             <a key={href} href={href} className="inline-flex min-h-[44px] items-center text-sm text-muted hover:text-brand hover:underline">{t('footer.' + key)}</a>
                         )}
                     </nav>

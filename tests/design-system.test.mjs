@@ -17,6 +17,30 @@ test('canonical URLs follow the verified www production domain', () => {
         assert.ok(html.includes(`rel="canonical" href="${SITE_ORIGIN}/${path}"`));
     }
 });
+test('public legal pages cover Google sign-in and the Instagram integration', () => {
+    const paths = ['privacidad', 'condiciones-del-servicio', 'eliminacion-de-datos'];
+    for (const path of paths) {
+        const html = readFileSync(new URL(`../public/${path}/index.html`, import.meta.url), 'utf8');
+        assert.match(html, /Google/);
+        assert.match(html, /Neon\s+Auth/);
+        assert.match(html, /Diegui\s+Dev\s+Profile\s+Display/);
+        assert.match(html, /daranedag@gmail\.com/);
+        assert.ok(!html.includes('\uFFFD'), `${path}: invalid UTF-8`);
+        for (const target of [...html.matchAll(/href="#([^"]+)"/g)].map(match => match[1])) {
+            assert.ok(html.includes(`id="${target}"`), `${path}: missing anchor ${target}`);
+        }
+        for (const other of paths.filter(value => value !== path)) {
+            assert.ok(html.includes(`href="/${other}/"`), `${path}: missing link to ${other}`);
+        }
+    }
+    const privacy = readFileSync(new URL('../public/privacidad/index.html', import.meta.url), 'utf8');
+    assert.match(privacy, /developers\.google\.com\/terms\/api-services-user-data-policy/);
+    const deletion = readFileSync(new URL('../public/eliminacion-de-datos/index.html', import.meta.url), 'utf8');
+    assert.match(deletion, /myaccount\.google\.com\/connections/);
+    assert.match(deletion, /mailto:daranedag@gmail\.com\?subject=Solicitud%20de%20eliminaci%C3%B3n%20de%20cuenta/);
+    const footer = readFileSync(new URL('../src/components/Footer.jsx', import.meta.url), 'utf8');
+    assert.match(footer, /\['\/privacidad','privacy'\]/);
+});
 const luminance = color => color.map(n => n / 255).map(n => n <= 0.04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4).reduce((s, n, i) => s + n * [.2126, .7152, .0722][i], 0);
 const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + .05) / (Math.min(luminance(a), luminance(b)) + .05);
 for (const [theme, colors] of [['light', light], ['dark', dark]]) {
