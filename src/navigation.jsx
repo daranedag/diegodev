@@ -1,0 +1,32 @@
+'use client';
+
+import NextLink from 'next/link';
+import { usePathname, useRouter, useParams } from 'next/navigation';
+import { useCallback, useEffect } from 'react';
+
+export { useParams };
+
+export function Link({ to, children, ...props }) {
+    if (!to || /^(https?:|mailto:|tel:)/i.test(to)) {
+        return <a href={to || undefined} {...props}>{children}</a>;
+    }
+    return <NextLink href={to} {...props}>{children}</NextLink>;
+}
+
+export function useLocation() {
+    return { pathname: usePathname() || '/' };
+}
+
+export function useNavigate() {
+    const router = useRouter();
+    return useCallback((to, options) => {
+        if (options?.replace) router.replace(to);
+        else router.push(to);
+    }, [router]);
+}
+
+export function Navigate({ to, replace }) {
+    const navigate = useNavigate();
+    useEffect(() => navigate(to, { replace }), [navigate, to, replace]);
+    return null;
+}

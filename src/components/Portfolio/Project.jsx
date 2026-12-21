@@ -1,76 +1,36 @@
-import PropTypes from 'prop-types';
-import WebsitePreview from './WebsitePreview';
+import { useTranslation } from 'react-i18next';
+import { ArrowRightIcon, ArrowUpRightIcon } from '@heroicons/react/24/outline';
+import ProjectImage from './ProjectImage';
 import ProjectBadge from './ProjectBadge';
+import { Badge, Button, ButtonLink } from '../ui';
 
-const Project = ({ title, description, websiteUrl, previewTitle, onClick, type, badge }) => {
-    // Determinar los badges a mostrar según el tipo
-    const badges = [];
-    if (type === 'frontend' || type === 'fullstack') {
-        badges.push({ label: 'Frontend', color: 'bg-blue-500' });
-    }
-    if (type === 'backend' || type === 'fullstack') {
-        badges.push({ label: 'Backend', color: 'bg-green-500' });
-    }
+const Project = ({ project, onClick, featured = false }) => {
+    const { t } = useTranslation();
 
     return (
-        <div
-            className="group relative overflow-hidden rounded-xl border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark transition-all duration-300 hover:shadow-xl hover:-translate-y-1 cursor-pointer"
-            onClick={onClick}
-        >
-            <div className="relative aspect-[9/3] w-full overflow-hidden">
-                {websiteUrl ? (
-                    <WebsitePreview url={websiteUrl} title={previewTitle} />
-                ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-purple-700 via-fuchsia-600 to-amber-500 px-6 transition-transform duration-300 group-hover:scale-105">
-                        <span className="text-center text-xl font-semibold tracking-wide text-white drop-shadow-sm">
-                            {title}
-                        </span>
-                    </div>
-                )}
-            </div>
-            <div className="p-6 relative">
-                <h3 className="text-lg font-semibold text-text-light dark:text-text-dark">
-                    {title}
-                </h3>
-                {badge && (
-                    <div className="mt-2">
-                        <ProjectBadge label={badge} />
-                    </div>
-                )}
-                <p className="mt-2 text-sm text-text-light/70 dark:text-text-dark/70">
-                    {description}
-                </p>
-                <div className="flex items-center justify-between mt-3">
-                    <span className="inline-block text-sm text-purple-600 dark:text-purple-400 font-medium">
-                        Ver detalles →
-                    </span>
-                    {/* Badges en la esquina inferior derecha */}
-                    {badges.length > 0 && (
-                        <div className="flex gap-2">
-                            {badges.map((badge, index) => (
-                                <span
-                                    key={index}
-                                    className={`${badge.color} text-white text-xs font-semibold px-2.5 py-1 rounded-full`}
-                                >
-                                    {badge.label}
-                                </span>
-                            ))}
-                        </div>
-                    )}
+        <article className={`grid min-w-0 overflow-hidden rounded-ds-lg border border-line bg-panel transition-colors hover:border-brand ${featured ? 'sm:col-span-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center' : 'grid-rows-[auto_1fr]'}`}>
+            <ProjectImage project={project} />
+            <div className={`flex min-w-0 flex-col items-start gap-4 ${featured ? 'p-6 sm:p-8 lg:p-10' : 'p-5 sm:p-6'}`}>
+                <div className="flex flex-wrap gap-2">
+                    <Badge tone="brand">{t('portfolio.types.' + project.type)}</Badge>
+                    {project.badge && <ProjectBadge label={project.badge} />}
+                </div>
+                <h2 className={`font-heading font-semibold text-ink ${featured ? 'text-3xl sm:text-4xl' : 'text-2xl'}`}>{project.title}</h2>
+                <p className="text-base leading-relaxed text-muted">{featured ? project.detailedDescription : project.description}</p>
+                {project.technologies?.length > 0 && <ul className="flex flex-wrap gap-2" aria-label={t('work.technologies')}>
+                    {project.technologies.map(tech => <li key={tech}><Badge>{tech}</Badge></li>)}
+                </ul>}
+                <div className="mt-auto flex w-full flex-wrap gap-2 pt-2">
+                    <Button onClick={onClick} variant="secondary" aria-label={t('portfolio.detailsOf',{ title: project.title })}>
+                        {t('portfolio.details')}<ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                    {project.productionLink && <ButtonLink variant="ghost" href={project.productionLink} target="_blank" rel="noopener noreferrer" aria-label={t('work.visitProject',{ title: project.title })}>
+                        {t('work.visitWebsite')}<ArrowUpRightIcon className="h-4 w-4" aria-hidden="true" />
+                    </ButtonLink>}
                 </div>
             </div>
-        </div>
+        </article>
     );
-};
-
-Project.propTypes = {
-    title: PropTypes.string.isRequired,
-    description: PropTypes.string.isRequired,
-    websiteUrl: PropTypes.string,
-    previewTitle: PropTypes.string.isRequired,
-    onClick: PropTypes.func.isRequired,
-    type: PropTypes.oneOf(['frontend', 'backend', 'fullstack']),
-    badge: PropTypes.string,
 };
 
 export default Project;

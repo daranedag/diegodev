@@ -1,27 +1,20 @@
 .tantrix-game {
-    --tantrix-panel: #ffffff;
-    --tantrix-panel-soft: #f8fafc;
-    --tantrix-ink: #111827;
-    --tantrix-muted: #64748b;
-    --tantrix-border: #e2e8f0;
-    --tantrix-board: #e9eef5;
+    --tantrix-panel: rgb(var(--ds-panel));
+    --tantrix-panel-soft: rgb(var(--ds-subtle));
+    --tantrix-ink: rgb(var(--ds-ink));
+    --tantrix-muted: rgb(var(--ds-muted));
+    --tantrix-border: rgb(var(--ds-line));
+    --tantrix-board: rgb(var(--ds-subtle));
     position: relative;
     overflow: hidden;
     border: 1px solid var(--tantrix-border);
-    border-radius: 28px;
+    border-radius: var(--ds-radius-xl);
     background: var(--tantrix-panel);
     color: var(--tantrix-ink);
-    box-shadow: 0 24px 70px -42px rgba(15, 23, 42, 0.55);
+    box-shadow: var(--ds-shadow-sm);
 }
 
-.dark .tantrix-game {
-    --tantrix-panel: #111827;
-    --tantrix-panel-soft: #182235;
-    --tantrix-ink: #f8fafc;
-    --tantrix-muted: #94a3b8;
-    --tantrix-border: #293548;
-    --tantrix-board: #0b1220;
-}
+
 
 .tantrix-topbar {
     display: flex;

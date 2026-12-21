@@ -20,12 +20,12 @@ const Resumen = () => {
     }, []);
 
     return (
-        <section>
-            <h3 className="text-lg font-semibold text-primary mb-4 flex items-center gap-2">
-                <UserIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
+        <section id="cv-summary" aria-labelledby="cv-summary-title">
+            <h2 id="cv-summary-title" className="cv-section-title">
+                <UserIcon className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
                 {t("cv.resumenTitle")}
-            </h3>
-            <p className="text-slate-600 dark:text-slate-400 leading-relaxed text-sm text-justify">
+            </h2>
+            <p className="text-muted leading-relaxed text-base">
                 {t("cv.restumenText", { ageExperience })}
             </p>
         </section>

@@ -1,21 +1,12 @@
 .arrow-cube-game {
     position: relative;
     overflow: hidden;
-    border: 1px solid rgba(139, 92, 246, 0.2);
-    border-radius: 2rem;
-    background:
-        radial-gradient(circle at 50% 42%, rgba(139, 92, 246, 0.13), transparent 32%),
-        linear-gradient(145deg, rgba(255, 255, 255, 0.94), rgba(245, 243, 255, 0.86));
-    box-shadow: 0 28px 80px rgba(76, 29, 149, 0.12);
+    border: 1px solid rgb(var(--ds-line));
+    border-radius: var(--ds-radius-xl);
+    background: rgb(var(--ds-panel));
+    color: rgb(var(--ds-ink));
+    box-shadow: var(--ds-shadow-sm);
     isolation: isolate;
-}
-
-.dark .arrow-cube-game {
-    border-color: rgba(167, 139, 250, 0.2);
-    background:
-        radial-gradient(circle at 50% 42%, rgba(124, 58, 237, 0.18), transparent 34%),
-        linear-gradient(145deg, rgba(17, 24, 39, 0.96), rgba(24, 16, 48, 0.92));
-    box-shadow: 0 28px 90px rgba(0, 0, 0, 0.34);
 }
 
 .arrow-cube-hud,
@@ -80,7 +71,7 @@
 }
 
 .arrow-cube-stats span {
-    color: #9ca3af;
+    color: rgb(var(--ds-muted));
 }
 
 .arrow-cube-stats strong {
@@ -195,7 +186,7 @@
 }
 
 .dark .arrow-cube-instruction {
-    color: #9ca3af;
+    color: rgb(var(--ds-muted));
 }
 
 .arrow-cube-drag-mark {
@@ -320,7 +311,7 @@
 }
 
 .arrow-cube-mistakes {
-    color: #9ca3af;
+    color: rgb(var(--ds-muted));
     font-size: 0.7rem;
 }
 
@@ -416,7 +407,7 @@
 }
 
 .arrow-cube-result-grid span {
-    color: #9ca3af;
+    color: rgb(var(--ds-muted));
 }
 
 .arrow-cube-complete-card > button {

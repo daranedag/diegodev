@@ -7,6 +7,7 @@ import {
     ClockIcon,
 } from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
+import { shouldHandleGameKey } from '../../lib/game-keyboard.mjs';
 import spanishFiveLetterWords from '../../data/spanishFiveLetterWords';
 import spanishSixLetterWords from '../../data/spanishSixLetterWords';
 import './WordleGame.css';
@@ -192,7 +193,7 @@ const WordleGame = () => {
 
     useEffect(() => {
         const handleKeyDown = (event) => {
-            if (event.ctrlKey || event.metaKey || event.altKey) return;
+            if (!shouldHandleGameKey(event, '.wordle-shell')) return;
             if (event.key === 'Enter') {
                 event.preventDefault();
                 handleInput('enter');
@@ -243,7 +244,7 @@ const WordleGame = () => {
         const evaluation = submitted ? evaluateGuess(submitted, target) : null;
 
         return (
-            <div className="wordle-row" key={rowIndex} aria-label={t('wordle.rowLabel', { number: rowIndex + 1 })}>
+            <div className="wordle-row" key={rowIndex} role="group" aria-label={t('wordle.rowLabel', { number: rowIndex + 1 })}>
                 {Array.from({ length: wordLength }, (_, letterIndex) => {
                     const status = evaluation?.[letterIndex];
                     const isRevealing = revealingRow === rowIndex;
@@ -251,6 +252,8 @@ const WordleGame = () => {
                         <div
                             className={`wordle-tile ${letters[letterIndex] ? 'wordle-tile-filled' : ''} ${status ? `wordle-tile-${status}` : ''} ${isRevealing ? 'wordle-tile-reveal' : ''}`}
                             data-status={status || undefined}
+                            aria-label={letters[letterIndex] ? `${letters[letterIndex].toLocaleUpperCase('es')}${status ? ': ' + t('wordle.tileStatus.' + status) : ''}` : t('wordle.tileStatus.empty')}
+                            role="img"
                             style={isRevealing ? { '--reveal-delay': `${letterIndex * 90}ms` } : undefined}
                             key={letterIndex}
                         >
@@ -291,7 +294,7 @@ const WordleGame = () => {
 
                 <div className="wordle-controls">
                     {gameStatus !== 'playing' && (
-                        <div className={`wordle-result wordle-result-${gameStatus}`}>
+                        <div role="status" className={`wordle-result wordle-result-${gameStatus}`}>
                             <CheckCircleIcon />
                             <div>
                                 <span>{gameStatus === 'won' ? t('wordle.result.wonEyebrow') : t('wordle.result.lostEyebrow')}</span>
@@ -315,7 +318,7 @@ const WordleGame = () => {
                                             key={key}
                                             onClick={() => handleInput(key)}
                                             className={`wordle-key ${isSpecial ? 'wordle-key-wide' : ''} ${keyboardStatuses[key] ? `wordle-key-${keyboardStatuses[key]}` : ''}`}
-                                            aria-label={key === 'backspace' ? t('wordle.delete') : key === 'enter' ? t('wordle.submit') : key}
+                                            aria-label={key === 'backspace' ? t('wordle.delete') : key === 'enter' ? t('wordle.submit') : key + (keyboardStatuses[key] ? ': ' + t('wordle.tileStatus.' + keyboardStatuses[key]) : '')}
                                             disabled={gameStatus !== 'playing'}
                                         >
                                             {key === 'backspace' ? <BackspaceIcon /> : key === 'enter' ? t('wordle.enterKey') : key}

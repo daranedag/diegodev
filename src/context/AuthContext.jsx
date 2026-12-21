@@ -1,14 +1,21 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { neon } from '../lib/neon';
+import { neon } from '@/data-client';
+import { Toast } from '../components/ui';
 
+/** @type {import('react').Context<{user: any, loading: boolean, enabled: boolean, authError: string | null, signInWithGoogle: () => Promise<void>, signOut: () => Promise<void>} | null>} */
 const AuthContext = createContext(null);
 
-export function AuthProvider({ children }) {
+export function AuthProvider({ children, enabled = true }) {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const [authError, setAuthError] = useState(null);
 
     useEffect(() => {
+        if (!enabled) {
+            setUser(null);
+            setLoading(false);
+            return;
+        }
         let cancelled = false;
         async function restoreSession() {
             try {
@@ -37,9 +44,10 @@ export function AuthProvider({ children }) {
             cancelled = true;
             window.removeEventListener('focus', refresh);
         };
-    }, []);
+    }, [enabled]);
 
     async function signInWithGoogle() {
+        if (!enabled) return;
         setAuthError(null);
         try {
             const { error } = await neon.auth.signIn.social({
@@ -53,6 +61,7 @@ export function AuthProvider({ children }) {
     }
 
     async function signOut() {
+        if (!enabled) return;
         try {
             const { error } = await neon.auth.signOut();
             if (error) throw error;
@@ -64,18 +73,17 @@ export function AuthProvider({ children }) {
     }
 
     return (
-        <AuthContext.Provider value={{ user, loading, authError, signInWithGoogle, signOut }}>
+        <AuthContext.Provider value={{ user, loading, enabled, authError, signInWithGoogle, signOut }}>
             {children}
             {authError && (
-                <div role="alert" className="fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border border-red-300 bg-white p-4 text-sm text-red-700 shadow-lg dark:bg-gray-800 dark:text-red-300">
-                    {authError}
-                    <button type="button" onClick={() => setAuthError(null)} className="ml-3 underline">Cerrar</button>
-                </div>
+                <Toast tone="danger" closeLabel="Cerrar aviso / Dismiss notice" onClose={() => setAuthError(null)}>{authError}</Toast>
             )}
         </AuthContext.Provider>
     );
 }
 
 export function useAuth() {
-    return useContext(AuthContext);
+    const context = useContext(AuthContext);
+    if (!context) throw new Error('Missing AuthProvider');
+    return context;
 }

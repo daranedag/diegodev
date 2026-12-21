@@ -1,12 +1,18 @@
 import { useState } from 'react'
 import { Droppable, Draggable } from '@hello-pangea/dnd'
-import { neon } from '../../lib/neon'
+import { neon } from '@/data-client'
 import Card from './Card'
 import CardModal from './CardModal'
 import { PlusIcon, TrashIcon, PencilIcon, CheckIcon } from '@heroicons/react/24/outline'
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
+import { ConfirmDialog, Notice } from '../ui'
 
 export default function Column({ column, userId, cards, onDelete, onUpdateTitle, onCardAdded, onCardDeleted, onCardUpdated }) {
+    const { t } = useTranslation()
+    const [pendingDelete, setPendingDelete] = useState(null)
+    const [deleting, setDeleting] = useState(false)
+    const [error, setError] = useState(false)
     const [newCardTitle, setNewCardTitle] = useState('')
     const [addingCard, setAddingCard] = useState(false)
     const [editingTitle, setEditingTitle] = useState(false)
@@ -32,8 +38,23 @@ export default function Column({ column, userId, cards, onDelete, onUpdateTitle,
     }
 
     async function deleteCard(cardId) {
-        await neon.from('kanban_cards').delete().eq('id', cardId)
+        const { error } = await neon.from('kanban_cards').delete().eq('id', cardId)
+        if (error) throw error
         onCardDeleted(cardId)
+    }
+
+    async function confirmDelete() {
+        if (!pendingDelete || deleting) return
+        setDeleting(true)
+        setError(false)
+        try {
+            if (pendingDelete.column) await onDelete()
+            else {
+                await deleteCard(pendingDelete.id)
+                if (selectedCard?.id === pendingDelete.id) setSelectedCard(null)
+            }
+        } catch (err) { console.error(err); setError(true) }
+        finally { setPendingDelete(null); setDeleting(false) }
     }
 
     async function saveTitle() {
@@ -45,7 +66,7 @@ export default function Column({ column, userId, cards, onDelete, onUpdateTitle,
 
     return (
         <>
-            <div className="flex-shrink-0 w-64 bg-gray-100 dark:bg-gray-800 rounded-xl flex flex-col max-h-[calc(100vh-12rem)]">
+            <div className="flex-shrink-0 w-[min(83vw,320px)] bg-subtle border border-line rounded-ds-lg flex flex-col max-h-[70vh]">
                 {/* Column header */}
                 <div className="flex items-center justify-between px-3 py-2.5">
                     {editingTitle ? (
@@ -55,23 +76,23 @@ export default function Column({ column, userId, cards, onDelete, onUpdateTitle,
                                 onChange={e => setTitleInput(e.target.value)}
                                 onKeyDown={e => e.key === 'Enter' && saveTitle()}
                                 autoFocus
-                                className="flex-1 text-sm font-semibold bg-white dark:bg-gray-700 border border-purple-500 rounded px-1.5 py-0.5 text-gray-800 dark:text-gray-200 focus:outline-none"
+                                className="flex-1 text-sm font-semibold bg-panel border border-focus rounded px-1.5 py-0.5 text-ink focus:outline-none"
                             />
-                            <button onClick={saveTitle} className="text-green-500 hover:text-green-600">
+                            <button onClick={saveTitle} aria-label={t("kanban.save")} className="ds-button ds-button--ghost ds-button--icon">
                                 <CheckIcon className="w-4 h-4" />
                             </button>
                         </div>
                     ) : (
                         <>
-                            <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 flex-1 truncate">
+                            <h3 className="text-sm font-semibold text-ink flex-1 truncate">
                                 {column.title}
                                 <span className="ml-1.5 text-xs font-normal text-gray-400">({cards.length})</span>
                             </h3>
                             <div className="flex items-center gap-1">
-                                <button onClick={() => setEditingTitle(true)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 p-0.5">
+                                <button onClick={() => setEditingTitle(true)} aria-label={t("kanban.renameColumn")} className="ds-button ds-button--ghost ds-button--icon">
                                     <PencilIcon className="w-3.5 h-3.5" />
                                 </button>
-                                <button onClick={onDelete} className="text-gray-400 hover:text-red-500 p-0.5">
+                                <button onClick={() => setPendingDelete({ column: true, title: column.title })} aria-label={t("kanban.deleteColumn")} className="ds-button ds-button--ghost ds-button--icon text-danger">
                                     <TrashIcon className="w-3.5 h-3.5" />
                                 </button>
                             </div>
@@ -87,7 +108,7 @@ export default function Column({ column, userId, cards, onDelete, onUpdateTitle,
                             {...provided.droppableProps}
                             className={`flex-1 overflow-y-auto px-2 pb-2 flex flex-col gap-2 min-h-[4rem] transition-colors rounded-lg ${
                                 snapshot.isDraggingOver
-                                    ? 'bg-purple-50 dark:bg-purple-900/20'
+                                    ? 'bg-brand-soft'
                                     : ''
                             }`}
                         >
@@ -103,7 +124,7 @@ export default function Column({ column, userId, cards, onDelete, onUpdateTitle,
                                         >
                                             <Card
                                                 card={card}
-                                                onDelete={() => deleteCard(card.id)}
+                                                onDelete={() => setPendingDelete(card)}
                                                 onClick={() => setSelectedCard(card)}
                                             />
                                         </div>
@@ -115,30 +136,32 @@ export default function Column({ column, userId, cards, onDelete, onUpdateTitle,
                     )}
                 </Droppable>
 
+                {error && <div className="p-2"><Notice tone="danger">{t('kanban.actionError')}</Notice></div>}
                 {/* Add card */}
                 <form onSubmit={addCard} className="px-2 pb-2 flex gap-1">
                     <input
                         value={newCardTitle}
                         onChange={e => setNewCardTitle(e.target.value)}
-                        placeholder="Agregar tarjeta..."
-                        className="flex-1 text-xs px-2 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-purple-500"
+                        aria-label={t("kanban.newCard")} placeholder={t("kanban.newCard")}
+                        className="ds-control min-w-0 flex-1 text-sm"
                     />
                     <button
                         type="submit"
                         disabled={addingCard || !newCardTitle.trim()}
-                        className="p-1.5 rounded-lg bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50 transition-colors"
+                        aria-label={t("kanban.addCard")} className="ds-button ds-button--primary ds-button--icon"
                     >
                         <PlusIcon className="w-3.5 h-3.5" />
                     </button>
                 </form>
             </div>
 
+            <ConfirmDialog open={!!pendingDelete} title={t(pendingDelete?.column ? 'kanban.deleteColumn' : 'kanban.deleteCard')} description={t(pendingDelete?.column ? 'kanban.confirmColumn' : 'kanban.confirmCard', { name: pendingDelete?.title || '' })} confirmLabel={t('kanban.delete')} cancelLabel={t('kanban.cancel')} busy={deleting} onClose={() => setPendingDelete(null)} onConfirm={confirmDelete} />
             {selectedCard && (
                 <CardModal
                     card={selectedCard}
                     onClose={() => setSelectedCard(null)}
                     onUpdate={updated => { onCardUpdated(updated); setSelectedCard(updated) }}
-                    onDelete={() => { deleteCard(selectedCard.id); setSelectedCard(null) }}
+                    onDelete={() => setPendingDelete(selectedCard)}
                 />
             )}
         </>

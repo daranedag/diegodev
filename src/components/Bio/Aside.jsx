@@ -1,80 +1,38 @@
-import FotoProfile from '../../../assets/img/perfilNuevo.png';
-import ReactCountryFlag from 'react-country-flag';
+import FotoProfile from '../../../assets/img/perfilNuevo-web.jpg';
 import { useTranslation } from 'react-i18next';
-import { UserGroupIcon, ChatBubbleLeftRightIcon, CodeBracketIcon, CameraIcon, EnvelopeIcon } from '@heroicons/react/24/outline';
-const Aside = () => {
-    const { t } = useTranslation();
+import { MapPinIcon, ArrowRightIcon, EnvelopeIcon, ArrowUpRightIcon } from '@heroicons/react/24/outline';
+import { Link } from '@/navigation';
+import { ButtonLink } from '../ui';
 
+const socialLinks = [
+    ['LinkedIn', 'https://www.linkedin.com/in/daranedag/'],
+    ['GitHub', 'https://github.com/daranedag/'],
+    ['X / Twitter', 'https://x.com/mr_diegui'],
+    ['Instagram', 'https://www.instagram.com/mrdiegui/'],
+];
+
+const Aside = ({ ageExperience }) => {
+    const { t } = useTranslation();
     return (
-        <aside>
-            <div className="flex flex-col items-center text-center">
-                <div className="relative mb-4 h-40 w-40 flex-shrink-0">
-                    <div className="bg-center bg-no-repeat aspect-square bg-cover rounded-full h-full w-full" style={{ backgroundImage: `url(${FotoProfile})` }}></div>
-                </div>
-                <h1 className="text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">Diego Araneda</h1>
-                <p className="mt-2 text-lg text-[var(--foreground-muted)]">{t('bio.degree')}</p>
-                <p className="mt-1 text-sm text-[var(--foreground-muted)] flex items-center justify-center gap-2">
-                    <span>Valdivia, </span>
-                    <ReactCountryFlag
-                        countryCode="CL"
-                        svg
-                        style={{
-                            width: '1.5em',
-                            height: '1.5em',
-                        }}
-                        title="Chile"
-                    />
-                </p>
-                <span className="mt-4 inline-block h-1 w-12 rounded bg-purple-600"></span>
-                <div className="mt-6 flex gap-4 justify-center">
-                    <a
-                        className="text-[var(--foreground-muted)] hover:text-[var(--primary)] transition-colors"
-                        href="https://www.linkedin.com/in/daranedag/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title="LinkedIn"
-                    >
-                        <UserGroupIcon className="h-5 w-5" />
-                    </a>
-                    <a
-                        className="text-[var(--foreground-muted)] hover:text-[var(--primary)] transition-colors"
-                        href="https://x.com/mr_diegui"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title="Twitter/X"
-                    >
-                        <ChatBubbleLeftRightIcon className="h-5 w-5" />
-                    </a>
-                    <a
-                        className="text-[var(--foreground-muted)] hover:text-[var(--primary)] transition-colors"
-                        href="https://github.com/daranedag/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title="GitHub"
-                    >
-                        <CodeBracketIcon className="h-5 w-5" />
-                    </a>
-                    <a
-                        className="text-[var(--foreground-muted)] hover:text-[var(--primary)] transition-colors"
-                        href="https://instagram.com/mrdiegui/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title="Instagram"
-                    >
-                        <CameraIcon className="h-5 w-5" />
-                    </a>
-                    <a
-                        className="text-[var(--foreground-muted)] hover:text-[var(--primary)] transition-colors"
-                        href="mailto:daranedag@gmail.com"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title="Email"
-                    >
-                        <EnvelopeIcon className="h-5 w-5" />
-                    </a>
-                </div>
+        <aside className="min-w-0 rounded-ds-xl border border-line bg-panel p-5 shadow-ds-sm sm:p-6 lg:self-start">
+            <img src={FotoProfile.src || FotoProfile} alt={t('hero.name')} width={670} height={652} className="aspect-square w-full max-w-xs rounded-ds-lg object-cover object-center lg:max-w-none" />
+            <h1 className="mt-6 font-heading text-3xl font-bold tracking-tight text-ink sm:text-4xl">{t('hero.name')}</h1>
+            <p className="mt-2 text-base leading-relaxed text-muted">{t('bio.degree')}</p>
+            <p className="mt-3 flex items-center gap-2 text-sm text-muted"><MapPinIcon className="h-5 w-5 text-brand" aria-hidden="true" />Valdivia, Chile</p>
+            <div className="mt-5 flex items-baseline gap-3 border-y border-line py-4">
+                <span className="font-heading text-3xl font-bold text-brand">{ageExperience}</span>
+                <span className="text-sm text-muted">{t('hero.experience')}</span>
             </div>
+            <div className="mt-5 grid gap-2">
+                <Link to="/cv" className="ds-button ds-button--primary">{t('hero.viewCV')}<ArrowRightIcon className="h-4 w-4" aria-hidden="true" /></Link>
+                <ButtonLink href="mailto:daranedag@gmail.com" variant="secondary"><EnvelopeIcon className="h-5 w-5" aria-hidden="true" />{t('connect.email')}</ButtonLink>
+            </div>
+            <ul className="mt-5 grid grid-cols-2 gap-2">
+                {socialLinks.map(([name,href]) => <li key={name}><a href={href} target="_blank" rel="noopener noreferrer" aria-label={t('connect.openSocial',{name})} className="flex min-h-[44px] items-center justify-between gap-1 rounded-ds-md px-2 text-sm font-medium text-muted hover:bg-subtle hover:text-brand">
+                    {name}<ArrowUpRightIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </a></li>)}
+            </ul>
         </aside>
     );
-}
+};
 export default Aside;

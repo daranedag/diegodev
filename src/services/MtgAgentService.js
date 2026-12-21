@@ -1,4 +1,4 @@
-import { neon } from '../lib/neon.js';
+import { neon } from '@/data-client';
 
 const ANALYSIS_CACHE_VERSION = 'mtg-agent-v3-market-tooltips';
 
@@ -35,9 +35,12 @@ export class MtgAgentService {
      * @param {string|null} deckName - Optional deck label
      */
     static async analyzeDecklist(rawDecklist, formatSlug, deckName = null) {
+        if (typeof neon.analyzeDeck === 'function') return neon.analyzeDeck({ raw_decklist: rawDecklist, format_slug: formatSlug, deck_name: deckName });
         const { data: session, error } = await neon.auth.token();
         if (error || !session?.token) throw new Error('Inicia sesión para analizar tu mazo.');
-        const response = await fetch(import.meta.env.VITE_ANALYZE_DECK_URL, {
+        const endpoint = import.meta.env?.VITE_ANALYZE_DECK_URL;
+        if (!endpoint) throw new Error('El análisis requiere el BFF de Next.js.');
+        const response = await fetch(endpoint, {
             method: 'POST',
             headers: {
                 Authorization: `Bearer ${session.token}`,

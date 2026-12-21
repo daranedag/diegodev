@@ -23,3 +23,6 @@ export const getProjects = t =>
         productionLink: t(`portfolio.${project.id}.productionLink`),
         technologies: t(`portfolio.${project.id}.technologies`, { returnObjects: true }),
     }));
+
+export const filterProjects = (projects, type) =>
+    type === 'all' ? projects : projects.filter(project => project.type === type);

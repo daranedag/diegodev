@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 
 // Match GitHub Pages directory indexes before Vite's SPA fallback handles them.
 const serveLegalPages = server => {
@@ -20,6 +21,12 @@ const serveLegalPages = server => {
 
 // https://vite.dev/config/
 export default defineConfig({
+    resolve: {
+        alias: {
+            '@/navigation': 'react-router-dom',
+            '@/data-client': fileURLToPath(new URL('./src/lib/neon.js', import.meta.url)),
+        },
+    },
     plugins: [
         react(),
         {

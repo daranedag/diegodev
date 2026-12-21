@@ -1,19 +1,12 @@
 .cryptogram-shell {
+    position: relative;
     overflow: hidden;
-    border: 1px solid rgb(139 92 246 / 18%);
-    border-radius: 2rem;
-    background:
-        radial-gradient(circle at 15% 10%, rgb(139 92 246 / 12%), transparent 28%),
-        linear-gradient(145deg, rgb(255 255 255 / 96%), rgb(250 245 255 / 90%));
-    box-shadow: 0 28px 80px rgb(76 29 149 / 12%);
-}
-
-.dark .cryptogram-shell {
-    border-color: rgb(167 139 250 / 20%);
-    background:
-        radial-gradient(circle at 15% 10%, rgb(124 58 237 / 18%), transparent 30%),
-        linear-gradient(145deg, rgb(17 24 39 / 98%), rgb(28 18 52 / 94%));
-    box-shadow: 0 28px 90px rgb(0 0 0 / 34%);
+    border: 1px solid rgb(var(--ds-line));
+    border-radius: var(--ds-radius-xl);
+    background: rgb(var(--ds-panel));
+    color: rgb(var(--ds-ink));
+    box-shadow: var(--ds-shadow-sm);
+    isolation: isolate;
 }
 
 .cryptogram-topbar {
@@ -38,7 +31,7 @@
 
 .cryptogram-attempts > span,
 .cryptogram-progress span {
-    color: #9ca3af;
+    color: rgb(var(--ds-muted));
     font-size: 0.68rem;
     font-weight: 800;
     letter-spacing: 0.14em;
@@ -116,7 +109,7 @@
 }
 
 .dark .cryptogram-mode button {
-    color: #9ca3af;
+    color: rgb(var(--ds-muted));
 }
 
 .dark .cryptogram-mode button.is-active {
@@ -390,7 +383,7 @@
 }
 
 .dark .cryptogram-keyboard button.is-assigned {
-    color: #9ca3af;
+    color: rgb(var(--ds-muted));
     background: #1f2937;
 }
 

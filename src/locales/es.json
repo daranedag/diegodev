@@ -4,10 +4,17 @@
         "tagline": "DieGui DeV",
         "slogan": "Innovar con código, colaborar con honestidad.",
         "connect": "Conectar",
-        "portfolio": "Ver Portafolio"
+        "portfolio": "Ver portafolio",
+        "role": "Ingeniero Civil en Informática · Desarrollo fullstack",
+        "projects": "Ver proyectos",
+        "viewCV": "Ver currículum",
+        "experience": "años de experiencia"
     },
     "work": {
-        "title": "Trabajos Destacados",
+        "title": "Proyectos destacados",
+        "visitWebsite": "Visitar sitio",
+        "visitProject": "Visitar {{title}} (abre en otra pestaña)",
+        "technologies": "Tecnologías",
         "ideaGarden": {
             "title": "Idea Garden",
             "description": "Sitio web corporativo para un estudio estadounidense de aplicaciones móviles."
@@ -22,14 +29,20 @@
         }
     },
     "home": {
+        "aboutTitle": "Tecnología con una mirada humana",
+        "readBio": "Más sobre mí",
         "about": "Ingeniero Civil en Informática con más de diez años de experiencia en la creación de soluciones digitales innovadoras. Mi enfoque combina la lógica del código con una mirada humana, buscando siempre mejorar la experiencia del usuario y la calidad del producto. Creo que la mejor tecnología surge del trabajo colaborativo, la comunicación honesta y el deseo constante de aprender y mejorar.",
         "disclaimer": "Esta presentación seguro cambiará en algún momento..."
     },
     "connect": {
+        "email": "Escríbeme por correo",
+        "openSocial": "Abrir {{name}} (abre en otra pestaña)",
         "title": "Conectemos",
         "description": "Siempre estoy dispuesto a nuevas oportunidades y colaboraciones.<br/>No dudes en contactarme!"
     },
     "footer": {
+        "navigation": "Explorar",
+        "social": "Redes sociales",
         "terms": "Condiciones del servicio",
         "legal": "Información legal",
         "privacy": "Privacidad de Instagram",
@@ -37,7 +50,12 @@
         "copyright": "© {{year}} DieGui DeV. Todos los derechos reservados."
     },
     "header": {
-        "bio": "Bio",
+        "home": "Inicio",
+        "homeLabel": "DieGui DeV, inicio",
+        "skipContent": "Saltar al contenido",
+        "tools": "Herramientas",
+        "kanban": "Kanban",
+        "bio": "Sobre mí",
         "cv": "CV",
         "portfolio": "Portafolio",
         "blog": "Blog",
@@ -144,6 +162,7 @@
         "round": "Ronda",
         "nextWord": "Nueva palabra en",
         "rowLabel": "Intento {{number}}",
+        "tileStatus": { "correct": "Posición correcta", "present": "En otra posición", "absent": "No está en la palabra", "empty": "Casilla vacía" },
         "keyboardLabel": "Teclado del juego",
         "enterKey": "Entrar",
         "submit": "Ingresar palabra",
@@ -213,6 +232,7 @@
         }
     },
     "bio": {
+        "onPage": "Secciones de la biografía",
         "aboutTitle": "Sobre mí",
         "journeyTitle": "Mi Trayectoria",
         "interestsTitle": "Mis Intereses",
@@ -222,6 +242,17 @@
         "degree": "Ingeniero Civil en Informática"
     },
     "cv": {
+        "intro": "Experiencia profesional, formación y habilidades técnicas.",
+        "onPage": "Secciones del currículum",
+        "downloadPDF": "Descargar PDF",
+        "generating": "Generando PDF…",
+        "popupBlocked": "El navegador bloqueó la vista previa. Permite las ventanas emergentes o descarga el PDF.",
+        "pdfError": "No se pudo generar el PDF. Inténtalo nuevamente.",
+        "skillGroups": {
+            "frontend": "Frontend",
+            "backend": "Backend y datos",
+            "tools": "Herramientas"
+        },
         "title": "Currículum Vitae",
         "download": "Descargar",
         "preview": "Ver PDF",
@@ -313,8 +344,20 @@
         "home": "Volver al Inicio"
     },
     "portfolio": {
+        "filterLabel": "Filtrar proyectos por tipo",
+        "types": {
+            "all": "Todos",
+            "frontend": "Frontend",
+            "fullstack": "Fullstack",
+            "backend": "Backend"
+        },
+        "results_one": "{{count}} proyecto",
+        "results_other": "{{count}} proyectos",
+        "details": "Ver detalles",
+        "detailsOf": "Ver detalles de {{title}}",
+        "closeDetails": "Cerrar detalles",
         "title": "Portafolio",
-        "description": "Aquí hay una selección de algunos de mis proyectos recientes. Para conocer más detalles, puedes hacer click en cada proyecto.",
+        "description": "Una selección de proyectos y productos digitales en los que he trabajado. Explora su contexto y las tecnologías utilizadas.",
         "previewTitle": "Vista previa en vivo de {{title}}",
         "badges": {
             "firstProfessionalSaas": "Mi primer SaaS profesional"
@@ -369,6 +412,17 @@
         }
     },
     "blog": {
+        "readingTime_one": "{{count}} min de lectura",
+        "readingTime_other": "{{count}} min de lectura",
+        "views_one": "{{count}} vista",
+        "views_other": "{{count}} vistas",
+        "untitled": "Artículo sin título",
+        "loading": "Cargando artículos",
+        "loadError": "No pudimos cargar el contenido del blog.",
+        "pagination": "Páginas de artículos",
+        "page": "Página {{page}} de {{total}}",
+        "back": "Volver al blog",
+        "notFound": "Este artículo no está disponible en el idioma seleccionado.",
         "title": "Blog",
         "description": "Pensamientos, ideas y reflexiones sobre desarrollo, tecnología y más.",
         "readMore": "Leer más",
@@ -384,7 +438,44 @@
         },
         "reload": "Recargar"
     },
+    "kanban": {
+        "subtitle": "Organiza tus tareas en tableros y columnas.",
+        "loading": "Cargando tableros",
+        "newBoard": "Nombre del tablero",
+        "addBoard": "Crear tablero",
+        "renameBoard": "Renombrar tablero",
+        "color": "Cambiar color",
+        "empty": "Crea tu primer tablero",
+        "newColumn": "Nombre de la columna",
+        "addColumn": "Agregar columna",
+        "renameColumn": "Renombrar columna",
+        "newCard": "Título de la tarjeta",
+        "addCard": "Agregar tarjeta",
+        "editCard": "Editar tarjeta",
+        "cardTitle": "Título",
+        "description": "Descripción",
+        "priorityLabel": "Prioridad",
+        "priority": { "low": "Baja", "medium": "Media", "high": "Alta" },
+        "dueDate": "Fecha límite",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "cancel": "Cancelar",
+        "delete": "Eliminar",
+        "deleteCard": "Eliminar tarjeta",
+        "deleteColumn": "Eliminar columna",
+        "deleteBoard": "Eliminar tablero",
+        "confirmCard": "¿Eliminar «{{name}}»? Esta acción no se puede deshacer.",
+        "confirmColumn": "¿Eliminar «{{name}}» y sus tarjetas? Esta acción no se puede deshacer.",
+        "confirmBoard": "Se eliminará el tablero con sus columnas y tarjetas. Esta acción no se puede deshacer.",
+        "actionError": "No se pudo completar la acción. Intenta nuevamente."
+    },
     "places": {
+        "invalidUrl": "Ingresa una dirección HTTP o HTTPS válida.",
+        "loadError": "No se pudieron cargar tus lugares.",
+        "actionError": "No se pudo completar la acción. Intenta nuevamente.",
+        "deletePlaceTitle": "Eliminar lugar",
+        "deletePlaceConfirm": "¿Eliminar «{{name}}» y sus elementos guardados? Esta acción no se puede deshacer.",
+        "deleteItemConfirm": "¿Eliminar «{{name}}»? Esta acción no se puede deshacer.",
         "navLink": "Lugares",
         "title": "Mis Lugares",
         "subtitle": "Guarda restaurantes, bares y cafés que visites, con los items que probaste.",
@@ -482,6 +573,7 @@
             "illegalCards": "Cartas no legales",
             "legalityIssues": "Problemas de legalidad",
             "noResult": "Ingresa un mazo y haz clic en \"Analizar mazo\" para comenzar.",
+            "moreInfo": "Más información",
             "cacheHit": "Resultado recuperado desde cache",
             "decklistShow": "Ver lista",
             "decklistHide": "Ocultar lista",

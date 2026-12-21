@@ -1,18 +1,18 @@
 import { Routes, Route } from 'react-router-dom';
-import Home from '../pages/Home';
-import Bio from '../pages/Bio';
-import CV from '../pages/CV';
-import Portfolio from '../pages/Portfolio';
-import Blog from '../pages/Blog';
-import BlogPost from '../pages/BlogPost';
-import Kanban from '../pages/Kanban';
-import Places from '../pages/Places';
-import MtgAgent from '../pages/MtgAgent';
-import ArrowCube from '../pages/ArrowCube';
-import Wordle from '../pages/Wordle';
-import Cryptogram from '../pages/Cryptogram';
-import Tantrix from '../pages/Tantrix';
-import NotFound from '../pages/NotFound';
+import Home from '../legacy-pages/Home';
+import Bio from '../legacy-pages/Bio';
+import CV from '../legacy-pages/CV';
+import Portfolio from '../legacy-pages/Portfolio';
+import Blog from '../legacy-pages/Blog';
+import BlogPost from '../legacy-pages/BlogPost';
+import Kanban from '../legacy-pages/Kanban';
+import Places from '../legacy-pages/Places';
+import MtgAgent from '../legacy-pages/MtgAgent';
+import ArrowCube from '../legacy-pages/ArrowCube';
+import Wordle from '../legacy-pages/Wordle';
+import Cryptogram from '../legacy-pages/Cryptogram';
+import Tantrix from '../legacy-pages/Tantrix';
+import NotFound from '../legacy-pages/NotFound';
 import PropTypes from 'prop-types';
 
 const AppRouter = ({ isDark, toggleTheme }) => {
@@ -39,6 +39,11 @@ const AppRouter = ({ isDark, toggleTheme }) => {
                 path="/pages/blog/:slug"
                 element={<BlogPost isDark={isDark} toggleTheme={toggleTheme} />}
             />
+            <Route path="/bio" element={<Bio isDark={isDark} toggleTheme={toggleTheme} />} />
+            <Route path="/cv" element={<CV isDark={isDark} toggleTheme={toggleTheme} />} />
+            <Route path="/portfolio" element={<Portfolio isDark={isDark} toggleTheme={toggleTheme} />} />
+            <Route path="/blog" element={<Blog isDark={isDark} toggleTheme={toggleTheme} />} />
+            <Route path="/blog/:slug" element={<BlogPost isDark={isDark} toggleTheme={toggleTheme} />} />
             <Route path="/kanban" element={<Kanban isDark={isDark} toggleTheme={toggleTheme} />} />
             <Route path="/places" element={<Places isDark={isDark} toggleTheme={toggleTheme} />} />
             <Route path="/mtg" element={<MtgAgent isDark={isDark} toggleTheme={toggleTheme} />} />
