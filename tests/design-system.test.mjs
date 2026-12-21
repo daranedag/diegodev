@@ -38,6 +38,27 @@ test('shared control minimum and reduced motion', () => {
     assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
 });
 
+test('responsive home image variants are WebP and smaller than their originals', () => {
+    const images = [
+        ['assets/img/perfilNuevo-web.jpg', ['assets/img/perfilNuevo-360.webp', 'assets/img/perfilNuevo-670.webp']],
+        ['assets/img/logoBlanco.png', ['assets/img/logoBlanco-ui.webp']],
+        ['assets/img/logoNegro.png', ['assets/img/logoNegro-ui.webp']],
+        ['assets/img/biblebff-web.jpg', ['assets/img/biblebff-card-480.webp', 'assets/img/biblebff-card-800.webp']],
+        ['assets/img/chilcos-web.jpg', ['assets/img/chilcos-card.webp']],
+        ['assets/img/ideaGarden-web.jpg', ['assets/img/ideaGarden-card.webp']],
+        ['public/previews/simbionte-joyas.jpg', ['public/previews/simbionte-joyas-640.webp', 'public/previews/simbionte-joyas-960.webp']],
+    ];
+    for (const [original, variants] of images) {
+        const originalSize = readFileSync(new URL(`../${original}`, import.meta.url)).length;
+        for (const variant of variants) {
+            const image = readFileSync(new URL(`../${variant}`, import.meta.url));
+            assert.equal(image.toString('ascii', 0, 4), 'RIFF', variant);
+            assert.equal(image.toString('ascii', 8, 12), 'WEBP', variant);
+            assert.ok(image.length < originalSize, variant);
+        }
+    }
+});
+
 for (const language of ['es', 'en']) {
     test(`home: complete project data and translated navigation (${language})`, () => {
         const locale = JSON.parse(readFileSync(new URL(`../src/locales/${language}.json`, import.meta.url), 'utf8'));

@@ -7,8 +7,8 @@ import {
     RectangleGroupIcon, SparklesIcon,
 } from '@heroicons/react/24/outline';
 import { useEffect, useRef, useState } from 'react';
-import LogoLight from '../../assets/img/logoBlanco.png';
-import LogoDark from '../../assets/img/logoNegro.png';
+import LogoLight from '../../assets/img/logoBlanco-ui.webp';
+import LogoDark from '../../assets/img/logoNegro-ui.webp';
 import AuthButton from './Auth/AuthButton';
 import { useAuth } from '../context/AuthContext';
 import { IconButton } from './ui';
@@ -129,7 +129,7 @@ const Header = ({ isDark, toggleTheme }) => {
             <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
                 <div className="flex min-h-[72px] items-center justify-between gap-2">
                     <Link to="/" onClick={closeMobile} aria-label={t('header.homeLabel')} className="inline-flex min-h-[44px] min-w-0 shrink-0 items-center">
-                        <img src={isDark ? (LogoLight.src || LogoLight) : (LogoDark.src || LogoDark)} alt="DieGui DeV" className="h-14 w-auto max-w-[120px] object-contain xl:h-11 xl:max-w-[148px]" />
+                        <img src={isDark ? (LogoLight.src || LogoLight) : (LogoDark.src || LogoDark)} alt="DieGui DeV" width={160} height={137} className="h-14 w-auto max-w-[120px] object-contain xl:h-11 xl:max-w-[148px]" />
                     </Link>
 
                     <nav className="hidden items-center gap-0.5 xl:flex" aria-label={t('header.mainNavigation')}>

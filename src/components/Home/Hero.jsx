@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { ArrowDownIcon, MapPinIcon } from '@heroicons/react/24/outline';
 import { ButtonLink } from '../ui';
 import { Link } from '@/navigation';
-import portrait from '../../../assets/img/perfilNuevo-web.jpg';
+import portrait from '../../../assets/img/perfilNuevo-670.webp';
+import portraitSmall from '../../../assets/img/perfilNuevo-360.webp';
 
 const Hero = () => {
     const { t } = useTranslation();
@@ -42,6 +43,8 @@ const Hero = () => {
             <figure className="mx-auto w-full max-w-[400px] rounded-ds-xl border border-line bg-panel p-3 shadow-ds-sm lg:mx-0 lg:justify-self-end">
                 <img
                     src={portrait.src || portrait}
+                    srcSet={`${portraitSmall.src || portraitSmall} 360w, ${portrait.src || portrait} 670w`}
+                    sizes="(max-width: 439px) calc(100vw - 66px), 374px"
                     alt={t('hero.name')}
                     width={670}
                     height={652}

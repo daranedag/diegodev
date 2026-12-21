@@ -16,6 +16,7 @@ const WebsitePreview = ({ url, title, variant = 'card' }) => {
             `https://v1.screenshot.11ty.dev/${encodeURIComponent(url)}/opengraph/`
         );
     }, [url]);
+    const responsive = !isDetail && screenshotUrl === '/previews/simbionte-joyas.jpg';
 
     return (
         <div className="relative h-full w-full overflow-hidden bg-brand-soft">
@@ -29,7 +30,9 @@ const WebsitePreview = ({ url, title, variant = 'card' }) => {
             </div>
             {!hasError && (
                 <img
-                    src={screenshotUrl}
+                    src={responsive ? '/previews/simbionte-joyas-640.webp' : screenshotUrl}
+                    srcSet={responsive ? '/previews/simbionte-joyas-640.webp 640w, /previews/simbionte-joyas-960.webp 960w, /previews/simbionte-joyas.jpg 1200w' : undefined}
+                    sizes={responsive ? '(min-width: 1280px) 640px, (min-width: 1024px) 52vw, calc(100vw - 40px)' : undefined}
                     alt={variant === 'featured' ? '' : title}
                     loading={isDetail ? 'eager' : 'lazy'}
                     decoding="async"
