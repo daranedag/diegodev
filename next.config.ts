@@ -5,7 +5,7 @@ import { isIndexable, PRIVATE_PATHS } from './src/lib/site-policy.mjs';
 
 // Local preview values override old environment values; never put secrets in nextConfig.env.
 const localFile = '.env.neon-preview.local';
-if (existsSync(localFile)) {
+if (process.env.VERCEL !== '1' && existsSync(localFile)) {
     const local = parseEnv(readFileSync(localFile, 'utf8'));
     for (const key of ['NEON_BRANCH', 'NEON_AUTH_BASE_URL', 'NEON_DATA_API_URL', 'NEON_AUTH_JWKS_URL', 'NEON_AUTH_COOKIE_SECRET']) {
         if (local[key]) process.env[key] = local[key];

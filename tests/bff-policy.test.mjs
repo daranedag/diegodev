@@ -2,6 +2,38 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateOperation as validate } from '../src/server/data-policy.mjs';
 import { safeHttpUrl, validateSocialSignIn } from '../src/lib/site-policy.mjs';
+import { validateNeonEnvironment } from '../src/server/neon-environment.mjs';
+
+const neonEnv = (branch, vercelEnv) => {
+    const endpoint = branch === 'production' ? 'ep-gentle-dust-b6l5zsae' : 'ep-crimson-wave-b6nx0i2s';
+    const authUrl = `https://${endpoint}.neonauth.c-2.sa-east-1.aws.neon.tech/neondb/auth`;
+    return {
+        ...(vercelEnv ? { VERCEL: '1', VERCEL_ENV: vercelEnv } : {}),
+        NEON_BRANCH: branch,
+        NEON_AUTH_BASE_URL: authUrl,
+        NEON_AUTH_JWKS_URL: `${authUrl}/.well-known/jwks.json`,
+        NEON_DATA_API_URL: `https://${endpoint}.apirest.c-2.sa-east-1.aws.neon.tech/neondb/rest/v1`,
+        NEON_AUTH_COOKIE_SECRET: 'test-only-secret-not-for-deployment-12345678',
+    };
+};
+
+test('Neon requires matching branch and service endpoints for each environment', () => {
+    const preview = neonEnv('preview', 'preview');
+    const prod = neonEnv('production', 'production');
+    assert.equal(validateNeonEnvironment(preview).authUrl, preview.NEON_AUTH_BASE_URL);
+    assert.equal(validateNeonEnvironment(prod).dataUrl, prod.NEON_DATA_API_URL);
+    assert.doesNotThrow(() => validateNeonEnvironment(neonEnv('preview')));
+    assert.doesNotThrow(() => validateNeonEnvironment(neonEnv('preview', 'development')));
+    for (const invalid of [
+        neonEnv('production'), neonEnv('production', 'preview'), neonEnv('preview', 'production'),
+        neonEnv('preview', 'unknown'), { ...prod, VERCEL: undefined },
+        { ...preview, NEON_AUTH_BASE_URL: prod.NEON_AUTH_BASE_URL },
+        { ...preview, NEON_DATA_API_URL: prod.NEON_DATA_API_URL },
+        { ...preview, NEON_AUTH_JWKS_URL: prod.NEON_AUTH_JWKS_URL },
+        { ...prod, NEON_DATA_API_URL: preview.NEON_DATA_API_URL },
+        { ...prod, NEON_AUTH_COOKIE_SECRET: 'short' },
+    ]) assert.throws(() => validateNeonEnvironment(invalid));
+});
 const id = '12345678-1234-1234-1234-123456789abc';
 const eq = (field, value) => ({ op: 'eq', field, value });
 const blogFields = 'id,slug,cover_image_url,published_at,views_count,reading_time_minutes,blog_post_translations!inner(title,excerpt,content,meta_description)';
