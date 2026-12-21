@@ -252,27 +252,28 @@ function bearerToken(req: Request): string | null {
     return match?.[1]?.trim() || null;
 }
 
-let verificationKeys: ReturnType<typeof createRemoteJWKSet> | null = null;
-let anonymousToken: { token: string; expiresAt: number } | null = null;
+const verificationKeys = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
+const anonymousTokens = new Map<string, { token: string; expiresAt: number }>();
 
 async function getNeonAnonymousToken(authUrl: string): Promise<string> {
+    const anonymousToken = anonymousTokens.get(authUrl);
     if (anonymousToken && anonymousToken.expiresAt > Date.now()) return anonymousToken.token;
-    const auth = createAuthClient(authUrl);
+    const auth = createAuthClient(authUrl) as unknown as { getAnonymousToken(): Promise<{ data?: { token: string }; error?: unknown }> };
     const { data, error } = await auth.getAnonymousToken();
     if (error || !data?.token) throw new Error('Unable to obtain Neon public token');
-    anonymousToken = { token: data.token, expiresAt: Date.now() + 5 * 60 * 1000 };
+    anonymousTokens.set(authUrl, { token: data.token, expiresAt: Date.now() + 5 * 60 * 1000 });
     return data.token;
 }
 
-async function getAuthenticatedUser(accessToken: string): Promise<{ id: string } | null> {
+async function getAuthenticatedUser(accessToken: string, issuer?: string, jwksUrl?: string): Promise<{ id: string } | null> {
     try {
-        const issuer = process.env.NEON_AUTH_BASE_URL;
-        const jwksUrl = process.env.NEON_AUTH_JWKS_URL;
+
         if (!issuer || !jwksUrl) throw new Error('Neon authentication is not configured');
-        verificationKeys ??= createRemoteJWKSet(new URL(jwksUrl));
+        let keys = verificationKeys.get(jwksUrl);
+        if (!keys) { keys = createRemoteJWKSet(new URL(jwksUrl)); verificationKeys.set(jwksUrl, keys); }
         // Neon user tokens use the Auth origin; anonymous tokens use its full URL.
         // Both issuers are derived from trusted configuration, with branch-scoped keys.
-        const { payload } = await jwtVerify(accessToken, verificationKeys, {
+        const { payload } = await jwtVerify(accessToken, keys, {
             issuer: [issuer, new URL(issuer).origin],
         });
         if (typeof payload.sub !== 'string' || !/^[0-9a-f-]{36}$/i.test(payload.sub)) return null;
@@ -1220,7 +1221,9 @@ async function validateRecommendations(
     };
 }
 
-export default async function analyzeDeck(req: Request) {
+type AnalysisConfig = { authUrl: string; dataUrl: string; jwksUrl: string };
+export default async function analyzeDeck(req: Request) { return analyzeDeckForConfig(req); }
+export async function analyzeDeckForConfig(req: Request, config?: AnalysisConfig) {
     const origin = req.headers.get("origin");
     if (origin && !allowedOrigins().has(origin)) {
         return jsonResponse(req, { error: "Origin not allowed" }, 403);
@@ -1235,15 +1238,15 @@ export default async function analyzeDeck(req: Request) {
     }
 
     try {
-        const DATA_API_URL = process.env.NEON_DATA_API_URL;
-        const AUTH_URL = process.env.NEON_AUTH_BASE_URL;
-        const AI_BASE_URL = process.env.INSFORGE_BASE_URL ?? process.env.INSFORGE_URL;
-        const INSFORGE_AI_KEY = process.env.INSFORGE_AI_KEY ?? process.env.API_KEY;
+        const DATA_API_URL = config ? config.dataUrl : process.env.NEON_DATA_API_URL;
+        const AUTH_URL = config ? config.authUrl : process.env.NEON_AUTH_BASE_URL;
+        const AI_BASE_URL = config ? undefined : (process.env.INSFORGE_BASE_URL ?? process.env.INSFORGE_URL);
+        const INSFORGE_AI_KEY = config ? undefined : (process.env.INSFORGE_AI_KEY ?? process.env.API_KEY);
         if (!DATA_API_URL || !AUTH_URL) throw new Error('Neon data and authentication URLs are required');
 
         const accessToken = bearerToken(req);
         if (!accessToken) return jsonResponse(req, { error: "Authentication required" }, 401);
-        if (!(await getAuthenticatedUser(accessToken))) {
+        if (!(await getAuthenticatedUser(accessToken, AUTH_URL, config ? config.jwksUrl : process.env.NEON_AUTH_JWKS_URL))) {
             return jsonResponse(req, { error: "Invalid or expired session" }, 401);
         }
 

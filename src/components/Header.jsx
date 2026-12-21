@@ -1,378 +1,183 @@
 import PropTypes from 'prop-types';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from '@/navigation';
 import { useTranslation } from 'react-i18next';
 import {
-    Bars3Icon,
-    ChevronDownIcon,
-    CubeTransparentIcon,
-    KeyIcon,
-    LanguageIcon,
-    MoonIcon,
-    PuzzlePieceIcon,
-    Squares2X2Icon,
-    SunIcon,
-    XMarkIcon,
+    Bars3Icon, ChevronDownIcon, CubeTransparentIcon, KeyIcon, MoonIcon,
+    PuzzlePieceIcon, Squares2X2Icon, SunIcon, XMarkIcon, MapPinIcon,
+    RectangleGroupIcon, SparklesIcon,
 } from '@heroicons/react/24/outline';
 import { useEffect, useRef, useState } from 'react';
 import LogoLight from '../../assets/img/logoBlanco.png';
 import LogoDark from '../../assets/img/logoNegro.png';
-import FotoProfile from '../../assets/img/perfilNuevo.png';
 import AuthButton from './Auth/AuthButton';
 import { useAuth } from '../context/AuthContext';
+import { IconButton } from './ui';
 
-const misLinks = [
-    { nombre: 'bio', ruta: '../pages/Bio.jsx' },
-    { nombre: 'cv', ruta: '../pages/CV.jsx' },
-    { nombre: 'portfolio', ruta: '../pages/Portfolio.jsx' },
-    { nombre: 'blog', ruta: '../pages/Blog.jsx' },
+const publicLinks = [
+    { label: 'header.home', to: '/' },
+    { label: 'header.portfolio', to: '/portfolio' },
+    { label: 'header.bio', to: '/bio' },
+    { label: 'header.cv', to: '/cv' },
+    { label: 'header.blog', to: '/blog' },
 ];
 
 const gameLinks = [
-    {
-        nombre: 'wordle',
-        descripcion: 'wordleDescription',
-        ruta: '/games/wordle',
-        icon: Squares2X2Icon,
-    },
-    {
-        nombre: 'arrowCube',
-        descripcion: 'arrowCubeDescription',
-        ruta: '/games/arrow-cube',
-        icon: CubeTransparentIcon,
-    },
-    {
-        nombre: 'cryptogram',
-        descripcion: 'cryptogramDescription',
-        ruta: '/games/cryptogram',
-        icon: KeyIcon,
-    },
-    {
-        nombre: 'tantrix',
-        descripcion: 'tantrixDescription',
-        ruta: '/games/tantrix',
-        icon: PuzzlePieceIcon,
-    },
+    { label: 'header.wordle', description: 'header.wordleDescription', to: '/games/wordle', Icon: Squares2X2Icon },
+    { label: 'header.arrowCube', description: 'header.arrowCubeDescription', to: '/games/arrow-cube', Icon: CubeTransparentIcon },
+    { label: 'header.cryptogram', description: 'header.cryptogramDescription', to: '/games/cryptogram', Icon: KeyIcon },
+    { label: 'header.tantrix', description: 'header.tantrixDescription', to: '/games/tantrix', Icon: PuzzlePieceIcon },
 ];
+
+const privateLinks = [
+    { label: 'header.kanban', to: '/kanban', Icon: RectangleGroupIcon },
+    { label: 'places.navLink', to: '/places', Icon: MapPinIcon },
+    { label: 'mtg.navLink', to: '/mtg', Icon: SparklesIcon },
+];
+
+const isCurrent = (pathname, to) => pathname === to || (to !== '/' && pathname.startsWith(to + '/'));
+const navClass = active => `inline-flex min-h-[44px] items-center gap-1.5 rounded-ds-md px-3 py-2 text-sm font-medium transition-colors ${active ? 'bg-brand-soft text-brand' : 'text-muted hover:bg-subtle hover:text-ink'}`;
+
+function NavItems({ links, pathname, onSelect, mobile = false }) {
+    const { t } = useTranslation();
+    return links.map(({ label, description, to, Icon }) => (
+        <Link key={to} to={to} onClick={onSelect} aria-current={isCurrent(pathname, to) ? 'page' : undefined}
+            className={`flex items-center gap-3 rounded-ds-md px-3 py-2.5 transition-colors ${mobile ? 'min-h-[48px] text-base' : 'min-h-[44px] text-sm'} ${isCurrent(pathname, to) ? 'bg-brand-soft text-brand' : 'text-ink hover:bg-subtle'}`}>
+            {!!Icon && <Icon className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />}
+            <span className="min-w-0">
+                <span className="block font-semibold">{t(label)}</span>
+                {description && <span className="mt-0.5 block text-xs leading-relaxed text-muted">{t(description)}</span>}
+            </span>
+        </Link>
+    ));
+}
+
+function DesktopDisclosure({ id, label, links, pathname, open, setOpen }) {
+    const rootRef = useRef(null);
+    const buttonRef = useRef(null);
+    useEffect(() => {
+        if (!open) return;
+        const outside = (event) => { if (!rootRef.current?.contains(event.target)) setOpen(false); };
+        const escape = (event) => {
+            if (event.key === 'Escape') { setOpen(false); buttonRef.current?.focus(); }
+        };
+        document.addEventListener('pointerdown', outside);
+        document.addEventListener('keydown', escape);
+        return () => {
+            document.removeEventListener('pointerdown', outside);
+            document.removeEventListener('keydown', escape);
+        };
+    }, [open, setOpen]);
+
+    return (
+        <div className="relative" ref={rootRef} onBlur={event => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        }}>
+            <button type="button" ref={buttonRef} className={navClass(links.some(item => isCurrent(pathname, item.to)))}
+                aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+                {label}
+                <ChevronDownIcon className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </button>
+            <div id={id} hidden={!open} className="absolute right-0 top-full z-10 mt-2 w-72 rounded-ds-lg border border-line bg-panel p-2 shadow-ds-lg">
+                <NavItems links={links} pathname={pathname} onSelect={() => setOpen(false)} />
+            </div>
+        </div>
+    );
+}
 
 const Header = ({ isDark, toggleTheme }) => {
     const { t, i18n } = useTranslation();
     const { user } = useAuth();
-    const location = useLocation();
-    const gamesMenuRef = useRef(null);
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [isGamesOpen, setIsGamesOpen] = useState(false);
-    const [isMobileGamesOpen, setIsMobileGamesOpen] = useState(false);
-
-    const isBioPage = location.pathname.includes('Bio');
-
-    useEffect(() => {
-        setIsMenuOpen(false);
-        setIsGamesOpen(false);
-        setIsMobileGamesOpen(false);
-    }, [location.pathname]);
+    const { pathname } = useLocation();
+    const [mobileOpen, setMobileOpen] = useState(false);
+    const [mobileGames, setMobileGames] = useState(false);
+    const [openDropdown, setOpenDropdown] = useState(null);
+    const mobileButton = useRef(null);
+    const headerRef = useRef(null);
+    const english = i18n.language.startsWith('en');
 
     useEffect(() => {
-        const closeGamesOnOutsideClick = event => {
-            if (gamesMenuRef.current && !gamesMenuRef.current.contains(event.target)) {
-                setIsGamesOpen(false);
+        setMobileOpen(false);
+        setMobileGames(false);
+        setOpenDropdown(null);
+    }, [pathname]);
+
+    useEffect(() => {
+        if (!mobileOpen) return;
+        const escape = event => {
+            if (event.key === 'Escape') {
+                setMobileOpen(false);
+                mobileButton.current?.focus();
             }
         };
+        const outside = event => {
+            if (!headerRef.current?.contains(event.target)) setMobileOpen(false);
+        };
+        document.addEventListener('keydown', escape);
+        document.addEventListener('pointerdown', outside);
+        return () => {
+            document.removeEventListener('keydown', escape);
+            document.removeEventListener('pointerdown', outside);
+        };
+    }, [mobileOpen]);
 
-        document.addEventListener('pointerdown', closeGamesOnOutsideClick);
-        return () => document.removeEventListener('pointerdown', closeGamesOnOutsideClick);
-    }, []);
-
-    const toggleLanguage = () => {
-        const newLang = i18n.language === 'es' ? 'en' : 'es';
-        i18n.changeLanguage(newLang);
-    };
-
-    const closeMenu = () => {
-        setIsMenuOpen(false);
-        setIsMobileGamesOpen(false);
-    };
-
-    const utilityButtonClass =
-        'relative h-10 w-10 flex shrink-0 items-center justify-center rounded-full text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200 border border-gray-300 dark:border-gray-600';
-    const mobileLinkClass =
-        'text-base font-medium text-gray-600 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400 transition-colors px-2 py-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700';
+    const closeMobile = () => { setMobileOpen(false); setMobileGames(false); };
+    const toggleLanguage = () => i18n.changeLanguage(english ? 'es' : 'en');
 
     return (
-        <header className="sticky top-3 z-30 w-full border-b border-gray-200 bg-white/90 backdrop-blur-md dark:border-gray-700 dark:bg-gray-800/90">
-            <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="flex h-16 items-center justify-between">
-                    <Link
-                        className="flex items-center gap-2 text-xl font-bold text-gray-900 dark:text-gray-100"
-                        to="/"
-                        onClick={closeMenu}
-                    >
-                        <img
-                            src={isDark ? LogoLight : LogoDark}
-                            alt="DieGui DeV"
-                            className="milogo"
-                        />
+        <header ref={headerRef} className={`sticky top-0 z-30 w-full border-b border-line ${mobileOpen ? 'bg-panel shadow-ds-sm' : 'bg-panel/95 backdrop-blur-md'}`}>
+            <a href="#main-content" className="ds-skip-link">{t('header.skipContent')}</a>
+            <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
+                <div className="flex min-h-[72px] items-center justify-between gap-2">
+                    <Link to="/" onClick={closeMobile} aria-label={t('header.homeLabel')} className="inline-flex min-h-[44px] min-w-0 shrink-0 items-center">
+                        <img src={isDark ? (LogoLight.src || LogoLight) : (LogoDark.src || LogoDark)} alt="DieGui DeV" className="h-14 w-auto max-w-[120px] object-contain xl:h-11 xl:max-w-[148px]" />
                     </Link>
 
-                    <div className="hidden items-center gap-3 md:flex">
-                        <nav
-                            className="flex items-center gap-5"
-                            aria-label={t('header.mainNavigation')}
-                        >
-                            {misLinks.map(link => (
-                                <Link
-                                    key={link.nombre}
-                                    className="text-sm font-medium text-gray-600 transition-colors hover:text-purple-600 dark:text-gray-400 dark:hover:text-purple-400"
-                                    to={link.ruta}
-                                >
-                                    {t(`header.${link.nombre}`)}
-                                </Link>
-                            ))}
+                    <nav className="hidden items-center gap-0.5 xl:flex" aria-label={t('header.mainNavigation')}>
+                        {publicLinks.map(item => (
+                            <Link key={item.to} to={item.to} aria-current={isCurrent(pathname, item.to) ? 'page' : undefined} className={navClass(isCurrent(pathname, item.to))}>{t(item.label)}</Link>
+                        ))}
+                        <DesktopDisclosure id="desktop-games" label={t('header.games')} links={gameLinks} pathname={pathname} open={openDropdown === 'games'} setOpen={value => setOpenDropdown(value ? 'games' : null)} />
+                        {user && <DesktopDisclosure id="desktop-tools" label={t('header.tools')} links={privateLinks} pathname={pathname} open={openDropdown === 'tools'} setOpen={value => setOpenDropdown(value ? 'tools' : null)} />}
+                    </nav>
 
-                            <div className="relative" ref={gamesMenuRef}>
-                                <button
-                                    type="button"
-                                    className={`flex items-center gap-1.5 text-sm font-medium transition-colors ${location.pathname.startsWith('/games') ? 'text-purple-600 dark:text-purple-400' : 'text-gray-600 hover:text-purple-600 dark:text-gray-400 dark:hover:text-purple-400'}`}
-                                    onClick={() => setIsGamesOpen(open => !open)}
-                                    aria-expanded={isGamesOpen}
-                                    aria-haspopup="menu"
-                                >
-                                    <PuzzlePieceIcon className="h-4 w-4" />
-                                    {t('header.games')}
-                                    <ChevronDownIcon
-                                        className={`h-3.5 w-3.5 transition-transform ${isGamesOpen ? 'rotate-180' : ''}`}
-                                    />
-                                </button>
-
-                                {isGamesOpen && (
-                                    <div
-                                        className="absolute right-0 top-full mt-3 w-72 overflow-hidden rounded-2xl border border-purple-100 bg-white p-2 shadow-xl shadow-purple-950/10 dark:border-gray-700 dark:bg-gray-800"
-                                        role="menu"
-                                    >
-                                        <p className="px-3 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-gray-400">
-                                            {t('header.gamesEyebrow')}
-                                        </p>
-                                        {gameLinks.map(game => {
-                                            const GameIcon = game.icon;
-                                            return (
-                                                <Link
-                                                    key={game.nombre}
-                                                    to={game.ruta}
-                                                    role="menuitem"
-                                                    className="group flex gap-3 rounded-xl p-3 transition-colors hover:bg-purple-50 dark:hover:bg-gray-700"
-                                                >
-                                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-purple-600 transition-transform group-hover:scale-105 dark:bg-purple-500/15 dark:text-purple-300">
-                                                        <GameIcon className="h-6 w-6" />
-                                                    </span>
-                                                    <span>
-                                                        <span className="block text-sm font-semibold text-gray-900 dark:text-white">
-                                                            {t(`header.${game.nombre}`)}
-                                                        </span>
-                                                        <span className="mt-0.5 block text-xs leading-5 text-gray-500 dark:text-gray-400">
-                                                            {t(`header.${game.descripcion}`)}
-                                                        </span>
-                                                    </span>
-                                                </Link>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-                            </div>
-
-                            {!isBioPage && (
-                                <img src={FotoProfile} alt="Diego Araneda" className="perfil" />
-                            )}
-                        </nav>
-
-                        {user && (
-                            <div className="flex items-center gap-3 border-l border-gray-200 pl-3 dark:border-gray-700">
-                                <Link
-                                    to="/kanban"
-                                    className="text-sm font-medium text-purple-600 dark:text-purple-400"
-                                >
-                                    Kanban
-                                </Link>
-                                <Link
-                                    to="/places"
-                                    className="text-sm font-medium text-purple-600 dark:text-purple-400"
-                                >
-                                    {t('places.navLink')}
-                                </Link>
-                                <Link
-                                    to="/mtg"
-                                    className="text-sm font-medium text-purple-600 dark:text-purple-400"
-                                >
-                                    {t('mtg.navLink')}
-                                </Link>
-                            </div>
-                        )}
-
-                        <AuthButton />
-
-                        <button
-                            className={utilityButtonClass}
-                            onClick={toggleLanguage}
-                            aria-label={t('header.languageToggle')}
-                        >
-                            <LanguageIcon className="h-5 w-5" />
-                            <span className="absolute -bottom-1 text-xs font-semibold">
-                                {i18n.language === 'es' ? 'en' : 'es'}
-                            </span>
+                    <div className="flex shrink-0 items-center gap-2">
+                        <div className="hidden xl:block"><AuthButton /></div>
+                        <button type="button" onClick={toggleLanguage} aria-label={t('header.languageToggle')} className="ds-button ds-button--ghost ds-button--icon">
+                            <span className="text-sm font-semibold">{english ? 'ES' : 'EN'}</span>
                         </button>
-
-                        <button
-                            className={utilityButtonClass}
-                            onClick={toggleTheme}
-                            aria-label={t('header.themeToggle', {
-                                mode: isDark ? t('header.light') : t('header.dark'),
-                            })}
-                        >
-                            {isDark ? (
-                                <SunIcon className="h-5 w-5" />
-                            ) : (
-                                <MoonIcon className="h-5 w-5" />
-                            )}
-                        </button>
-                    </div>
-
-                    <div className="flex items-center gap-2 md:hidden">
-                        <button
-                            className={utilityButtonClass}
-                            onClick={toggleLanguage}
-                            aria-label={t('header.languageToggle')}
-                        >
-                            <LanguageIcon className="h-5 w-5" />
-                            <span className="absolute -bottom-1 text-xs font-semibold">
-                                {i18n.language === 'es' ? 'en' : 'es'}
-                            </span>
-                        </button>
-                        <button
-                            className={utilityButtonClass}
-                            onClick={toggleTheme}
-                            aria-label={t('header.themeToggle', {
-                                mode: isDark ? t('header.light') : t('header.dark'),
-                            })}
-                        >
-                            {isDark ? (
-                                <SunIcon className="h-5 w-5" />
-                            ) : (
-                                <MoonIcon className="h-5 w-5" />
-                            )}
-                        </button>
-                        <button
-                            className="flex h-10 w-10 items-center justify-center rounded-full text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
-                            onClick={() => setIsMenuOpen(open => !open)}
-                            aria-label={t('header.menuToggle')}
-                            aria-expanded={isMenuOpen}
-                        >
-                            {isMenuOpen ? (
-                                <XMarkIcon className="h-6 w-6" />
-                            ) : (
-                                <Bars3Icon className="h-6 w-6" />
-                            )}
+                        <IconButton label={t('header.themeToggle', { mode: isDark ? t('header.light') : t('header.dark') })} onClick={toggleTheme}>
+                            {isDark ? <SunIcon className="h-5 w-5" aria-hidden="true" /> : <MoonIcon className="h-5 w-5" aria-hidden="true" />}
+                        </IconButton>
+                        <button type="button" ref={mobileButton} className="ds-button ds-button--secondary ds-button--icon xl:hidden"
+                            onClick={() => { setMobileOpen(value => !value); setOpenDropdown(null); }} aria-controls="mobile-navigation" aria-expanded={mobileOpen} aria-label={t('header.menuToggle')}>
+                            {mobileOpen ? <XMarkIcon className="h-6 w-6" aria-hidden="true" /> : <Bars3Icon className="h-6 w-6" aria-hidden="true" />}
                         </button>
                     </div>
                 </div>
 
-                {isMenuOpen && (
-                    <nav
-                        className="border-t border-gray-200 py-4 dark:border-gray-700 md:hidden"
-                        aria-label={t('header.mainNavigation')}
-                    >
-                        <div className="flex flex-col gap-1">
-                            {misLinks.map(link => (
-                                <Link
-                                    key={link.nombre}
-                                    className={mobileLinkClass}
-                                    to={link.ruta}
-                                    onClick={closeMenu}
-                                >
-                                    {t(`header.${link.nombre}`)}
-                                </Link>
-                            ))}
-
-                            <button
-                                type="button"
-                                className={`${mobileLinkClass} flex w-full items-center justify-between text-left`}
-                                onClick={() => setIsMobileGamesOpen(open => !open)}
-                                aria-expanded={isMobileGamesOpen}
-                            >
-                                <span className="flex items-center gap-2">
-                                    <PuzzlePieceIcon className="h-5 w-5" />
-                                    {t('header.games')}
-                                </span>
-                                <ChevronDownIcon
-                                    className={`h-4 w-4 transition-transform ${isMobileGamesOpen ? 'rotate-180' : ''}`}
-                                />
-                            </button>
-                            {isMobileGamesOpen && (
-                                <div className="ml-2 border-l-2 border-purple-200 pl-3 dark:border-purple-800">
-                                    {gameLinks.map(game => {
-                                        const GameIcon = game.icon;
-                                        return (
-                                            <Link
-                                                key={game.nombre}
-                                                to={game.ruta}
-                                                onClick={closeMenu}
-                                                className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-purple-50 dark:hover:bg-gray-700"
-                                            >
-                                                <GameIcon className="h-6 w-6 text-purple-500" />
-                                                <span>
-                                                    <span className="block text-sm font-semibold text-gray-900 dark:text-white">
-                                                        {t(`header.${game.nombre}`)}
-                                                    </span>
-                                                    <span className="block text-xs text-gray-500 dark:text-gray-400">
-                                                        {t(`header.${game.descripcion}`)}
-                                                    </span>
-                                                </span>
-                                            </Link>
-                                        );
-                                    })}
-                                </div>
-                            )}
-
-                            {!isBioPage && (
-                                <div className="flex items-center gap-2 px-2 py-2">
-                                    <img src={FotoProfile} alt="Diego Araneda" className="perfil" />
-                                    <span className="text-sm text-gray-600 dark:text-gray-400">
-                                        Diego Araneda
-                                    </span>
-                                </div>
-                            )}
-                            {user && (
-                                <>
-                                    <Link
-                                        to="/kanban"
-                                        className={mobileLinkClass}
-                                        onClick={closeMenu}
-                                    >
-                                        Kanban
-                                    </Link>
-                                    <Link
-                                        to="/places"
-                                        className={mobileLinkClass}
-                                        onClick={closeMenu}
-                                    >
-                                        {t('places.navLink')}
-                                    </Link>
-                                    <Link to="/mtg" className={mobileLinkClass} onClick={closeMenu}>
-                                        {t('mtg.navLink')}
-                                    </Link>
-                                </>
-                            )}
-                            <div className="px-2 pt-2">
-                                <AuthButton />
-                            </div>
+                <div id="mobile-navigation" hidden={!mobileOpen} className="max-h-[calc(100dvh-72px)] overflow-y-auto overscroll-contain border-t border-line pb-5 pt-3 xl:hidden">
+                    <nav aria-label={t('header.mainNavigation')} className="space-y-1">
+                        <NavItems links={publicLinks} pathname={pathname} onSelect={closeMobile} mobile />
+                        <button type="button" aria-expanded={mobileGames} aria-controls="mobile-games" onClick={() => setMobileGames(value => !value)} className={`flex min-h-[48px] w-full items-center gap-2 rounded-ds-md px-3 py-2 text-left text-base font-semibold ${gameLinks.some(link => isCurrent(pathname, link.to)) ? 'bg-brand-soft text-brand' : 'text-ink hover:bg-subtle'}`}>
+                            <PuzzlePieceIcon className="h-5 w-5 text-brand" aria-hidden="true" />
+                            <span className="flex-1">{t('header.games')}</span>
+                            <ChevronDownIcon className={`h-4 w-4 transition-transform ${mobileGames ? 'rotate-180' : ''}`} aria-hidden="true" />
+                        </button>
+                        <div id="mobile-games" hidden={!mobileGames} className="ml-3 space-y-1 border-l border-line pl-2">
+                            <NavItems links={gameLinks} pathname={pathname} onSelect={closeMobile} mobile />
                         </div>
+                        {user && <div className="mt-3 space-y-1 border-t border-line pt-3">
+                            <p className="px-3 pb-1 text-xs font-semibold text-muted">{t('header.tools')}</p>
+                            <NavItems links={privateLinks} pathname={pathname} onSelect={closeMobile} mobile />
+                        </div>}
                     </nav>
-                )}
+                    <div className="mt-3 border-t border-line px-3 pt-3"><AuthButton className="w-full" /></div>
+                </div>
             </div>
         </header>
     );
 };
 
-Header.propTypes = {
-    isDark: PropTypes.bool.isRequired,
-    toggleTheme: PropTypes.func.isRequired,
-};
+Header.propTypes = { isDark: PropTypes.bool.isRequired, toggleTheme: PropTypes.func.isRequired };
 
 export default Header;

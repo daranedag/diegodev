@@ -1,5 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined');
+
+@import './styles/design-system.css';
 
 @tailwind base;
 @tailwind components;
@@ -165,3 +167,67 @@ html {
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
+/* CV: readable on-screen and a standalone light A4 export, independent of the site theme. */
+.cv-section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+    font-family: var(--ds-font-heading);
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: rgb(var(--ds-ink));
+}
+.cv-document section[id] { scroll-margin-top: 0.75rem; }
+.cv-export {
+    --ds-panel: 255 255 255;
+    --ds-canvas: 255 255 255;
+    --ds-ink: 32 36 44;
+    --ds-muted: 83 91 102;
+    --ds-line: 211 216 224;
+    --ds-brand: 99 53 196;
+    --ds-brand-soft: 238 233 251;
+    --ds-subtle: 239 241 245;
+    box-sizing: border-box;
+    width: 190mm;
+    max-width: 100%;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: white;
+    color: rgb(var(--ds-ink));
+    color-scheme: light;
+    font-size: 12px;
+}
+.cv-export [data-pdf-only] { display: inline-flex; }
+.cv-export .cv-layout { display: block; }
+.cv-export .cv-column { border: 0; padding: 0; }
+.cv-export .cv-column > * + * { margin-top: 1rem; }
+.cv-export .cv-column + .cv-column { margin-top: 1rem; }
+.cv-export .cv-profile { margin-bottom: 0.75rem; padding-bottom: 0.75rem; }
+.cv-export .cv-profile a, .cv-export .cv-profile span { min-height: 0; }
+.cv-export .cv-profile > div { margin-top: 0.65rem; gap: 5px 12px; }
+.cv-export > .cv-item { margin-bottom: 1rem; padding-bottom: 0.75rem; }
+.cv-export .cv-item { break-inside: avoid; page-break-inside: avoid; }
+.cv-export .cv-section-title { break-after: avoid; page-break-after: avoid; }
+.cv-export .cv-profile h2 { font-size: 25px; line-height: 1.15; }
+.cv-export .cv-section-title { font-size: 17px; margin-bottom: 0.65rem; }
+.cv-export h3 { font-size: 15px; line-height: 1.35; }
+.cv-export p, .cv-export li { font-size: 13px; line-height: 1.4; }
+.cv-export #cv-experience ol > li + li { margin-top: 10px; }
+.cv-export #cv-experience li > :not(:first-child) { margin-top: 2px; }
+.cv-export #cv-achievements li + li { margin-top: 6px; }
+.cv-export #cv-education > div,
+.cv-export #cv-skills > div {
+    display: grid;
+    gap: 12px;
+    align-items: start;
+}
+.cv-export #cv-education > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cv-export #cv-skills > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cv-export #cv-education > div > *,
+.cv-export #cv-skills > div > * { margin: 0; }
+.cv-export #cv-skills { break-inside: avoid; }
+.cv-export #cv-skills ul { gap: 4px; }
+.cv-export #cv-skills .ds-badge { font-size: 12px; padding: 3px 7px; }

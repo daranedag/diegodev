@@ -511,7 +511,7 @@ export default function AnalysisPanel({ result, loading }) {
     const deckComparison = raw_decklist
         ? buildDeckComparison(raw_decklist, recommendations ?? [])
         : '';
-    const showDebug = import.meta.env.DEV;
+    const showDebug = import.meta.env?.DEV ?? false;
 
     return (
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 shadow-sm space-y-5">

@@ -1,80 +1,44 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
 import { useTranslation, Trans } from 'react-i18next';
-import {
-    EnvelopeIcon,
-    CodeBracketIcon,
-    ChatBubbleLeftRightIcon,
-    CameraIcon,
-    UserGroupIcon
-} from '@heroicons/react/24/outline';
+import { ArrowUpRightIcon, EnvelopeIcon, CodeBracketIcon, ChatBubbleLeftRightIcon, CameraIcon, UserGroupIcon } from '@heroicons/react/24/outline';
+import { ButtonLink } from '../ui';
 
-// Mapeo de iconos
-const iconMap = {
-    LinkedIn: UserGroupIcon,
-    GitHub: CodeBracketIcon,
-    Twitter: ChatBubbleLeftRightIcon,
-    Email: EnvelopeIcon,
-    Instagram: CameraIcon,
-};
-
-const redes = [
-    { nombre: "LinkedIn", enlace: "https://www.linkedin.com/in/daranedag/", color: "bg-blue-600 hover:bg-blue-700" },
-    { nombre: "Email", enlace: "mailto:daranedag@gmail.com", color: "bg-red-600 hover:bg-red-700" },
-    { nombre: "GitHub", enlace: "https://github.com/daranedag/", color: "bg-gray-800 hover:bg-gray-900" },
-    { nombre: "Twitter", enlace: "https://x.com/mr_diegui", color: "bg-sky-500 hover:bg-sky-600" },
-    { nombre: "Instagram", enlace: "https://www.instagram.com/mrdiegui/", color: "bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 hover:from-yellow-500 hover:via-pink-600 hover:to-purple-700" },
+const socials = [
+    { name: 'LinkedIn', href: 'https://www.linkedin.com/in/daranedag/', Icon: UserGroupIcon },
+    { name: 'GitHub', href: 'https://github.com/daranedag/', Icon: CodeBracketIcon },
+    { name: 'X / Twitter', href: 'https://x.com/mr_diegui', Icon: ChatBubbleLeftRightIcon },
+    { name: 'Instagram', href: 'https://www.instagram.com/mrdiegui/', Icon: CameraIcon },
 ];
-
-const ConnectCard = ({ nombre, link, color }) => {
-    const Icon = iconMap[nombre];
-
-    return (
-        <a
-            href={link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group block no-underline"
-        >
-            <div className="relative overflow-hidden rounded-lg bg-white dark:bg-gray-800 shadow-sm hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1">
-                <div className={`${color} w-full h-20 flex items-center justify-center transition-all duration-300`}>
-                    {Icon && <Icon className="w-10 h-10 text-white" />}
-                </div>
-                <div className="p-3">
-                    <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
-                        {nombre}
-                    </h3>
-                </div>
-            </div>
-        </a>
-    );
-}
 
 const ConnectSection = () => {
     const { t } = useTranslation();
 
     return (
-        <section id="ConnectSection" className="mt-24 scroll-mt-20">
-            <div className="text-center mb-8">
-                <h2 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
+        <section id="ConnectSection" aria-labelledby="connect-title" className="mt-16 rounded-ds-xl border border-line bg-panel p-6 sm:mt-24 sm:p-10 lg:grid lg:grid-cols-2 lg:items-center lg:gap-12">
+            <div>
+                <h2 id="connect-title" className="font-heading text-3xl font-bold tracking-tight text-ink sm:text-4xl">
                     {t('connect.title')}
                 </h2>
-                <p className="mt-4 text-lg text-gray-700 dark:text-gray-300 max-w-2xl mx-auto">
+                <p className="mt-4 max-w-lg text-base leading-relaxed text-muted sm:text-lg">
                     <Trans i18nKey="connect.description" components={{ br: <br /> }} />
                 </p>
+                <ButtonLink href="mailto:daranedag@gmail.com" className="mt-6">
+                    <EnvelopeIcon className="h-5 w-5" aria-hidden="true" />
+                    {t('connect.email')}
+                </ButtonLink>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 max-w-5xl mx-auto">
-                {redes.map((red, index) => (
-                    <ConnectCard
-                        key={index}
-                        nombre={red.nombre}
-                        link={red.enlace}
-                        color={red.color}
-                    />
+            <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:mt-0">
+                {socials.map(({ name, href, Icon }) => (
+                    <li key={name}>
+                        <a href={href} target="_blank" rel="noopener noreferrer" aria-label={t('connect.openSocial', { name })} className="group flex min-h-[56px] items-center gap-3 rounded-ds-md border border-line bg-canvas px-4 py-3 text-sm font-semibold text-ink transition-colors hover:border-brand hover:text-brand">
+                            <Icon className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
+                            <span className="flex-1">{name}</span>
+                            <ArrowUpRightIcon className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                        </a>
+                    </li>
                 ))}
-            </div>
+            </ul>
         </section>
     );
-}
+};
 
 export default ConnectSection;

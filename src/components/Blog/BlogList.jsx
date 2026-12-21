@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link } from '@/navigation';
 import { format } from 'date-fns';
 import { es, enUS } from 'date-fns/locale';
 import BlogService from '../../services/BlogService';
 import PropTypes from 'prop-types';
+import { Button, LoadingState, Skeleton, Notice } from '../ui';
 
 const BlogList = ({ currentLanguage = 'es' }) => {
     const { t, i18n } = useTranslation();
@@ -15,6 +16,7 @@ const BlogList = ({ currentLanguage = 'es' }) => {
     const [totalPages, setTotalPages] = useState(0);
 
     const locale = currentLanguage === 'es' ? es : enUS;
+    const english = currentLanguage.startsWith('en');
 
     useEffect(() => {
         fetchPosts();
@@ -34,7 +36,7 @@ const BlogList = ({ currentLanguage = 'es' }) => {
             setError(null);
         } catch (err) {
             console.error('Error fetching posts:', err);
-            setError('Error cargando los posts del blog');
+            setError(english ? 'Could not load blog posts.' : 'No pudimos cargar los artículos del blog.');
         } finally {
             setLoading(false);
         }
@@ -51,43 +53,24 @@ const BlogList = ({ currentLanguage = 'es' }) => {
     };
 
     if (loading) {
-        return (
-            <div className="flex justify-center items-center min-h-[400px]">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+        return <LoadingState label={english ? 'Loading articles' : 'Cargando artículos'}>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {Array.from({length: 6}, (_, i) => <div key={i} className="ds-card overflow-hidden"><Skeleton className="aspect-video w-full rounded-none" /><div className="p-6 space-y-3"><Skeleton className="h-4 w-1/3" /><Skeleton className="h-6 w-3/4" /><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-2/3" /></div></div>)}
             </div>
-        );
+        </LoadingState>;
     }
-
     if (error) {
-        return (
-            <div className="text-center py-12">
-                <p className="text-red-600 dark:text-red-400">{error}</p>
-                <button
-                    onClick={fetchPosts}
-                    className="mt-4 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
-                >
-                    Intentar de nuevo
-                </button>
-            </div>
-        );
+        return <div className="max-w-lg mx-auto flex flex-col items-start gap-4 py-8">
+            <Notice tone="danger">{error}</Notice>
+            <Button onClick={fetchPosts}>{english ? 'Try again' : 'Intentar de nuevo'}</Button>
+        </div>;
     }
-
     if (posts.length === 0) {
-        return (
-            <div className="text-center py-12">
-                <p className="text-gray-600 dark:text-gray-400">
-                    {t('blog.noPosts')}
-                </p>
-                <button
-                    onClick={fetchPosts}
-                    className="mt-4 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
-                >
-                    {t('blog.reload')}
-                </button>
-            </div>
-        );
+        return <div className="ds-card text-center py-12 px-4">
+            <p className="text-muted mb-4">{t('blog.noPosts')}</p>
+            <Button variant="secondary" onClick={fetchPosts}>{t('blog.reload')}</Button>
+        </div>;
     }
-
     return (
         <div className="space-y-8">
             {/* Grid de posts */}
@@ -95,7 +78,7 @@ const BlogList = ({ currentLanguage = 'es' }) => {
                 {posts.map((post) => (
                     <article
                         key={post.id}
-                        className="group bg-white dark:bg-gray-800 rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden"
+                        className="group ds-card ds-card--interactive overflow-hidden"
                     >
                         {/* Imagen de portada */}
                         {(post.cover_image_url || post.image) && (
@@ -103,7 +86,7 @@ const BlogList = ({ currentLanguage = 'es' }) => {
                                 <img
                                     src={post.cover_image_url || post.image}
                                     alt={post.blog_post_translations?.[0]?.title || post.title || 'Post image'}
-                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                    loading="lazy" decoding="async" className="w-full h-full object-cover"
                                 />
                             </div>
                         )}
@@ -111,7 +94,7 @@ const BlogList = ({ currentLanguage = 'es' }) => {
                         {/* Contenido del post */}
                         <div className="p-6">
                             {/* Fecha y tiempo de lectura */}
-                            <div className="flex items-center justify-between text-sm text-gray-500 dark:text-gray-400 mb-3">
+                            <div className="flex items-center justify-between text-sm text-muted mb-3">
                                 <time dateTime={post.published_at || post.created_at}>
                                     {formatDate(post.published_at || post.created_at)}
                                 </time>
@@ -123,15 +106,15 @@ const BlogList = ({ currentLanguage = 'es' }) => {
                             </div>
 
                             {/* Título - Adaptable a diferentes estructuras */}
-                            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
-                                <Link to={`/pages/blog/${post.slug}`}>
+                            <h2 className="text-xl font-bold text-ink mb-3 group-hover:text-brand transition-colors">
+                                <Link to={`/blog/${post.slug}`}>
                                     {post.blog_post_translations?.[0]?.title || post.title || 'Sin título'}
                                 </Link>
                             </h2>
 
                             {/* Excerpt - Adaptable a diferentes estructuras */}
                             {(post.blog_post_translations?.[0]?.excerpt || post.excerpt || post.description) && (
-                                <p className="text-gray-600 dark:text-gray-300 mb-4 line-clamp-3">
+                                <p className="text-muted mb-4 line-clamp-3">
                                     {post.blog_post_translations?.[0]?.excerpt || post.excerpt || post.description}
                                 </p>
                             )}
@@ -152,7 +135,7 @@ const BlogList = ({ currentLanguage = 'es' }) => {
 
                             {/* Enlace para leer más */}
                             <Link
-                                to={`/pages/blog/${post.slug}`}
+                                to={`/blog/${post.slug}`}
                                 className="inline-flex items-center text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 font-medium"
                             >
                                 Leer más
@@ -164,7 +147,7 @@ const BlogList = ({ currentLanguage = 'es' }) => {
                             {/* Vistas */}
                             {post.views_count > 0 && (
                                 <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
-                                    <span className="text-sm text-gray-500 dark:text-gray-400">
+                                    <span className="text-sm text-muted">
                                         {post.views_count} vistas
                                     </span>
                                 </div>

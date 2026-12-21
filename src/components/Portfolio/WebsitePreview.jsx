@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
 
 const previewImages = {
-    'simbiontejoyas.cl': `${import.meta.env.BASE_URL}previews/simbionte-joyas.jpg`,
-    'www.simbiontejoyas.cl': `${import.meta.env.BASE_URL}previews/simbionte-joyas.jpg`,
+    'simbiontejoyas.cl': '/previews/simbionte-joyas.jpg',
+    'www.simbiontejoyas.cl': '/previews/simbionte-joyas.jpg',
 };
 
 const WebsitePreview = ({ url, title, variant = 'card' }) => {
@@ -18,24 +18,24 @@ const WebsitePreview = ({ url, title, variant = 'card' }) => {
     }, [url]);
 
     return (
-        <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-purple-700 via-fuchsia-600 to-amber-500">
+        <div className="relative h-full w-full overflow-hidden bg-brand-soft">
             <div
                 className="absolute inset-0 flex items-center justify-center px-6"
                 aria-hidden="true"
             >
-                <span className="text-center text-xl font-semibold tracking-wide text-white drop-shadow-sm">
+                <span className="text-center text-xl font-semibold tracking-wide text-brand">
                     {title}
                 </span>
             </div>
             {!hasError && (
                 <img
                     src={screenshotUrl}
-                    alt={title}
+                    alt={variant === 'featured' ? '' : title}
                     loading={isDetail ? 'eager' : 'lazy'}
                     decoding="async"
                     referrerPolicy="strict-origin-when-cross-origin"
                     onError={() => setHasError(true)}
-                    className="absolute inset-0 h-full w-full object-cover object-top"
+                    className={`absolute inset-0 h-full w-full ${isDetail ? 'object-contain' : 'object-cover object-top'}`}
                 />
             )}
         </div>

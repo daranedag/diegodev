@@ -4,10 +4,17 @@
         "tagline": "DieGui DeV",
         "slogan": "Innovar con código, colaborar con honestidad.",
         "connect": "Conectar",
-        "portfolio": "Ver Portafolio"
+        "portfolio": "Ver portafolio",
+        "role": "Ingeniero Civil en Informática · Desarrollo fullstack",
+        "projects": "Ver proyectos",
+        "viewCV": "Ver currículum",
+        "experience": "años de experiencia"
     },
     "work": {
-        "title": "Trabajos Destacados",
+        "title": "Proyectos destacados",
+        "visitWebsite": "Visitar sitio",
+        "visitProject": "Visitar {{title}} (abre en otra pestaña)",
+        "technologies": "Tecnologías",
         "ideaGarden": {
             "title": "Idea Garden",
             "description": "Sitio web corporativo para un estudio estadounidense de aplicaciones móviles."
@@ -22,14 +29,20 @@
         }
     },
     "home": {
+        "aboutTitle": "Tecnología con una mirada humana",
+        "readBio": "Más sobre mí",
         "about": "Ingeniero Civil en Informática con más de diez años de experiencia en la creación de soluciones digitales innovadoras. Mi enfoque combina la lógica del código con una mirada humana, buscando siempre mejorar la experiencia del usuario y la calidad del producto. Creo que la mejor tecnología surge del trabajo colaborativo, la comunicación honesta y el deseo constante de aprender y mejorar.",
         "disclaimer": "Esta presentación seguro cambiará en algún momento..."
     },
     "connect": {
+        "email": "Escríbeme por correo",
+        "openSocial": "Abrir {{name}} (abre en otra pestaña)",
         "title": "Conectemos",
         "description": "Siempre estoy dispuesto a nuevas oportunidades y colaboraciones.<br/>No dudes en contactarme!"
     },
     "footer": {
+        "navigation": "Explorar",
+        "social": "Redes sociales",
         "terms": "Condiciones del servicio",
         "legal": "Información legal",
         "privacy": "Privacidad de Instagram",
@@ -37,7 +50,12 @@
         "copyright": "© {{year}} DieGui DeV. Todos los derechos reservados."
     },
     "header": {
-        "bio": "Bio",
+        "home": "Inicio",
+        "homeLabel": "DieGui DeV, inicio",
+        "skipContent": "Saltar al contenido",
+        "tools": "Herramientas",
+        "kanban": "Kanban",
+        "bio": "Sobre mí",
         "cv": "CV",
         "portfolio": "Portafolio",
         "blog": "Blog",
@@ -213,6 +231,7 @@
         }
     },
     "bio": {
+        "onPage": "Secciones de la biografía",
         "aboutTitle": "Sobre mí",
         "journeyTitle": "Mi Trayectoria",
         "interestsTitle": "Mis Intereses",
@@ -222,6 +241,17 @@
         "degree": "Ingeniero Civil en Informática"
     },
     "cv": {
+        "intro": "Experiencia profesional, formación y habilidades técnicas.",
+        "onPage": "Secciones del currículum",
+        "downloadPDF": "Descargar PDF",
+        "generating": "Generando PDF…",
+        "popupBlocked": "El navegador bloqueó la vista previa. Permite las ventanas emergentes o descarga el PDF.",
+        "pdfError": "No se pudo generar el PDF. Inténtalo nuevamente.",
+        "skillGroups": {
+            "frontend": "Frontend",
+            "backend": "Backend y datos",
+            "tools": "Herramientas"
+        },
         "title": "Currículum Vitae",
         "download": "Descargar",
         "preview": "Ver PDF",
@@ -313,8 +343,20 @@
         "home": "Volver al Inicio"
     },
     "portfolio": {
+        "filterLabel": "Filtrar proyectos por tipo",
+        "types": {
+            "all": "Todos",
+            "frontend": "Frontend",
+            "fullstack": "Fullstack",
+            "backend": "Backend"
+        },
+        "results_one": "{{count}} proyecto",
+        "results_other": "{{count}} proyectos",
+        "details": "Ver detalles",
+        "detailsOf": "Ver detalles de {{title}}",
+        "closeDetails": "Cerrar detalles",
         "title": "Portafolio",
-        "description": "Aquí hay una selección de algunos de mis proyectos recientes. Para conocer más detalles, puedes hacer click en cada proyecto.",
+        "description": "Una selección de proyectos y productos digitales en los que he trabajado. Explora su contexto y las tecnologías utilizadas.",
         "previewTitle": "Vista previa en vivo de {{title}}",
         "badges": {
             "firstProfessionalSaas": "Mi primer SaaS profesional"

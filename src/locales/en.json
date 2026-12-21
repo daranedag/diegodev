@@ -4,10 +4,17 @@
         "tagline": "DieGui DeV",
         "slogan": "Innovate with code, collaborate with honesty.",
         "connect": "Connect",
-        "portfolio": "View Portfolio"
+        "portfolio": "View portfolio",
+        "role": "Computer Science Engineer · Fullstack development",
+        "projects": "View projects",
+        "viewCV": "View résumé",
+        "experience": "years of experience"
     },
     "work": {
-        "title": "Featured Work",
+        "title": "Featured work",
+        "visitWebsite": "Visit website",
+        "visitProject": "Visit {{title}} (opens in a new tab)",
+        "technologies": "Technologies",
         "ideaGarden": {
             "title": "Idea Garden",
             "description": "Corporate website for a US-based mobile app studio."
@@ -22,14 +29,20 @@
         }
     },
     "home": {
+        "aboutTitle": "Technology with a human perspective",
+        "readBio": "More about me",
         "about": "Computer Science Engineer with over ten years of experience creating innovative digital solutions. My approach combines the logic of code with a human perspective, always seeking to improve user experience and product quality. I believe the best technology emerges from collaborative work, honest communication, and a constant desire to learn and improve.",
         "disclaimer": "This presentation will surely change at some point..."
     },
     "connect": {
+        "email": "Email me",
+        "openSocial": "Open {{name}} (opens in a new tab)",
         "title": "Let's Connect",
         "description": "I'm always open to new opportunities and collaborations.<br/>Feel free to reach out!"
     },
     "footer": {
+        "navigation": "Explore",
+        "social": "Social media",
         "terms": "Terms of service (Spanish)",
         "legal": "Legal information",
         "privacy": "Instagram privacy (Spanish)",
@@ -37,7 +50,12 @@
         "copyright": "© {{year}} DieGui DeV. All rights reserved."
     },
     "header": {
-        "bio": "Bio",
+        "home": "Home",
+        "homeLabel": "DieGui DeV, home",
+        "skipContent": "Skip to content",
+        "tools": "Tools",
+        "kanban": "Kanban",
+        "bio": "About",
         "cv": "Resume",
         "portfolio": "Portfolio",
         "blog": "Blog",
@@ -213,6 +231,7 @@
         }
     },
     "bio": {
+        "onPage": "Biography sections",
         "aboutTitle": "About Me",
         "journeyTitle": "My Journey",
         "interestsTitle": "My Interests",
@@ -222,11 +241,22 @@
         "degree": "Computer Science Engineer"
     },
     "cv": {
+        "intro": "Professional experience, education and technical skills.",
+        "onPage": "Résumé sections",
+        "downloadPDF": "Download PDF",
+        "generating": "Generating PDF…",
+        "popupBlocked": "The browser blocked the preview. Allow pop-ups or download the PDF.",
+        "pdfError": "The PDF could not be generated. Please try again.",
+        "skillGroups": {
+            "frontend": "Frontend",
+            "backend": "Backend and data",
+            "tools": "Tools"
+        },
         "title": "My Resume",
         "download": "Download",
         "preview": "View PDF",
         "resumenTitle": "Summary",
-        "restumenText": "Computer Science Engineer with {{ageExperience}} ten years of experience in creating innovative digital solutions. My approach combines the logic of code with a human perspective, always seeking to improve user experience and product quality. I believe that the best technology arises from collaborative work, honest communication, and a constant desire to learn and improve.",
+        "restumenText": "Computer Science Engineer with over {{ageExperience}} years of experience in creating innovative digital solutions. My approach combines the logic of code with a human perspective, always seeking to improve user experience and product quality. I believe that the best technology arises from collaborative work, honest communication, and a constant desire to learn and improve.",
         "educationTitle": "Education",
         "experienceTitle": "Work Experience",
         "skillsTitle": "Technical Skills",
@@ -236,7 +266,7 @@
                 "degree": "Computer Science Engineer",
                 "institution": "Universidad Austral de Chile",
                 "location": "Valdivia, Chile",
-                "period": "2008 - 2014"
+                "period": "2007 - 2015"
             },
             "highschool": {
                 "degree": "Primary and Secondary Education",
@@ -313,8 +343,20 @@
         "home": "Return to Home"
     },
     "portfolio": {
+        "filterLabel": "Filter projects by type",
+        "types": {
+            "all": "All",
+            "frontend": "Frontend",
+            "fullstack": "Fullstack",
+            "backend": "Backend"
+        },
+        "results_one": "{{count}} project",
+        "results_other": "{{count}} projects",
+        "details": "View details",
+        "detailsOf": "View details of {{title}}",
+        "closeDetails": "Close details",
         "title": "Portfolio",
-        "description": "Here is a selection of some of my recent projects. To learn more details, you can click on each project.",
+        "description": "A selection of digital projects and products I have worked on. Explore their context and the technologies behind them.",
         "previewTitle": "Live preview of {{title}}",
         "badges": {
             "firstProfessionalSaas": "My first professional SaaS"

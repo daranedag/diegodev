@@ -1,61 +1,66 @@
-import { Link } from 'react-router-dom';
+import { Link } from '@/navigation';
+import { ArrowRightIcon, ArrowUpRightIcon } from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
-import WebsitePreview from '../Portfolio/WebsitePreview';
+import ProjectImage from '../Portfolio/ProjectImage';
 import ProjectBadge from '../Portfolio/ProjectBadge';
+import { Badge } from '../ui';
 import { getProjects } from '../../data/projects';
+const ProjectCard = ({ project, featured = false }) => {
+    const { t } = useTranslation();
 
-const ProjectCard = ({ title, description, link, previewTitle, gradient, badge }) => {
     return (
-        <div className="group">
-            <Link to={link} target="_blank" rel="noopener noreferrer" className="no-underline">
-                <div className="w-full aspect-w-16 aspect-h-9 rounded-lg overflow-hidden bg-gray-200 dark:bg-gray-800 shadow-md hover:shadow-xl transition-shadow duration-300">
-                    <div className="w-full h-48 relative overflow-hidden">
-                        <div
-                            className={`absolute inset-0 w-full h-full bg-gradient-to-br ${gradient} flex items-center justify-center`}
-                        >
-                            <span className="text-white font-semibold text-xl">{title}</span>
-                        </div>
-                        {link && (
-                            <WebsitePreview url={link} title={previewTitle} variant="featured" />
-                        )}
-                    </div>
-                </div>
-                <div className="mt-4">
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
-                        {title}
+        <article className={featured ? 'min-w-0 sm:col-span-2 lg:col-span-3' : 'min-w-0'}>
+            <a
+                href={project.productionLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`group grid h-full overflow-hidden rounded-ds-lg border border-line bg-panel text-ink no-underline transition-colors hover:border-brand focus-visible:border-brand ${featured ? 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center' : 'grid-rows-[auto_1fr]'}`}
+                aria-label={t('work.visitProject', { title: project.title })}
+            >
+                <ProjectImage project={project} />
+                <div className={`flex min-w-0 flex-col items-start ${featured ? 'gap-4 p-6 sm:p-8 lg:p-10' : 'gap-3 p-5 sm:p-6'}`}>
+                    {project.badge && <ProjectBadge label={project.badge} />}
+                    <h3 className={`font-semibold leading-tight text-ink group-hover:text-brand ${featured ? 'text-3xl sm:text-4xl' : 'text-xl'}`}>
+                        {project.title}
                     </h3>
-                    {badge && (
-                        <div className="mt-2">
-                            <ProjectBadge label={badge} />
-                        </div>
+                    <p className="text-base leading-relaxed text-muted">{featured ? project.detailedDescription : project.description}</p>
+                    {!!project.technologies?.length && (
+                        <ul className="flex flex-wrap gap-2" aria-label={t('work.technologies')}>
+                            {project.technologies.slice(0, 3).map(technology => (
+                                <li key={technology}><Badge>{technology}</Badge></li>
+                            ))}
+                        </ul>
                     )}
-                    <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{description}</p>
+                    <span className="mt-auto inline-flex min-h-[44px] items-center gap-2 pt-2 text-sm font-semibold text-brand">
+                        {t('work.visitWebsite')}
+                        <ArrowUpRightIcon className="h-4 w-4" aria-hidden="true" />
+                    </span>
                 </div>
-            </Link>
-        </div>
+            </a>
+        </article>
     );
 };
 
 const FeaturedWork = () => {
     const { t } = useTranslation();
     const projects = getProjects(t);
+    const featured = projects.find(project => project.milestone);
 
     return (
-        <section className="mt-24" id="work">
-            <h2 className="text-3xl font-bold tracking-tight text-center text-gray-900 dark:text-gray-100">
-                {t('work.title')}
-            </h2>
-            <div className="mt-12 grid grid-cols-1 gap-12 md:grid-cols-2 lg:grid-cols-3">
-                {projects.map(project => (
-                    <ProjectCard
-                        key={project.id}
-                        title={project.title}
-                        description={project.description}
-                        gradient={project.gradient}
-                        badge={project.badge}
-                        link={project.productionLink}
-                        previewTitle={t('portfolio.previewTitle', { title: project.title })}
-                    />
+        <section className="mt-16 sm:mt-24" id="work" aria-labelledby="work-title">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 sm:mb-8">
+                <h2 id="work-title" className="font-heading text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+                    {t('work.title')}
+                </h2>
+                <Link to="/portfolio" className="inline-flex min-h-[44px] items-center gap-2 font-semibold text-brand hover:underline">
+                    {t('hero.portfolio')}
+                    <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
+                </Link>
+            </div>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+                {featured && <ProjectCard project={featured} featured />}
+                {projects.filter(project => project.id !== featured?.id).map(project => (
+                    <ProjectCard key={project.id} project={project} />
                 ))}
             </div>
         </section>

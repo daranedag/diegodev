@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Droppable, Draggable } from '@hello-pangea/dnd'
-import { neon } from '../../lib/neon'
+import { neon } from '@/data-client'
 import Card from './Card'
 import CardModal from './CardModal'
 import { PlusIcon, TrashIcon, PencilIcon, CheckIcon } from '@heroicons/react/24/outline'

@@ -1,4 +1,4 @@
-import { neon } from '../lib/neon.js'
+import { neon } from '@/data-client'
 
 export class BlogService {
     static async getPosts({

@@ -1,10 +1,14 @@
 import { useAuth } from '../../context/AuthContext'
 import PropTypes from 'prop-types'
+import { useTranslation } from 'react-i18next'
+import { Button, Skeleton } from '../ui'
 
 export default function AuthButton({ className = '' }) {
-    const { user, loading, signInWithGoogle, signOut } = useAuth()
+    const { user, loading, enabled, signInWithGoogle, signOut } = useAuth()
 
-    if (loading) return null
+    const { i18n } = useTranslation()
+    const english = i18n.language.startsWith('en')
+    if (loading) return <span role="status" className="inline-flex items-center min-h-[44px]"><span className="sr-only">{english ? 'Loading session' : 'Cargando sesión'}</span><Skeleton className="h-8 w-32" /></span>
 
     if (user) {
         return (
@@ -16,24 +20,26 @@ export default function AuthButton({ className = '' }) {
                         className="w-8 h-8 rounded-full object-cover"
                     />
                 )}
-                <button
+                <Button
                     onClick={signOut}
-                    className="text-sm text-gray-600 dark:text-gray-300 hover:text-red-500 dark:hover:text-red-400 transition-colors"
+                    variant="ghost" className="text-danger"
                 >
-                    Cerrar sesión
-                </button>
+                    {english ? 'Sign out' : 'Cerrar sesión'}
+                </Button>
             </div>
         )
     }
 
     return (
-        <button
+        <Button
             onClick={signInWithGoogle}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-sm font-medium text-gray-700 dark:text-gray-200 transition-colors ${className}`}
+            disabled={!enabled}
+            title={!enabled ? 'Disponible al integrar la autenticación del BFF' : undefined}
+            variant="secondary" className={className}
         >
             <GoogleIcon />
-            Iniciar sesión
-        </button>
+            {english ? 'Sign in' : 'Iniciar sesión'}
+        </Button>
     )
 }
 

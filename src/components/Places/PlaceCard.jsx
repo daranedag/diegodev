@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types'
 import { TrashIcon, PencilIcon, MapPinIcon, PhoneIcon, GlobeAltIcon } from '@heroicons/react/24/outline'
 import { useTranslation } from 'react-i18next'
+import { IconButton } from '../ui'
 
 const TYPE_STYLES = {
     restaurant: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400',
@@ -24,35 +25,25 @@ export default function PlaceCard({ place, itemCount, onClick, onEdit, onDelete 
 
     return (
         <div
-            onClick={onClick}
-            className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm hover:border-purple-400 dark:hover:border-purple-500 hover:shadow-md transition-all cursor-pointer group p-4 flex flex-col gap-2"
+            className="ds-card p-4 flex flex-col gap-2"
         >
             {/* Header row */}
             <div className="flex items-start justify-between gap-2">
                 <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-100 truncate">
-                        {place.name}
+                    <h3 className="text-sm font-semibold text-ink break-words">
+                        <button type="button" onClick={onClick} className="text-left min-h-11 hover:text-brand hover:underline">{place.name}</button>
                     </h3>
                     <span className={`inline-block mt-1 text-xs px-2 py-0.5 rounded-full font-medium ${TYPE_STYLES[place.type] ?? TYPE_STYLES.otro}`}>
                         {t(`places.types.${place.type}`)}
                     </span>
                 </div>
-                {/* Action buttons — visible on hover */}
-                <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
-                    <button
-                        onClick={handleEdit}
-                        aria-label={t('places.edit')}
-                        className="p-1 rounded text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 transition-colors"
-                    >
-                        <PencilIcon className="w-4 h-4" />
-                    </button>
-                    <button
-                        onClick={handleDelete}
-                        aria-label={t('places.delete')}
-                        className="p-1 rounded text-gray-400 hover:text-red-500 transition-colors"
-                    >
-                        <TrashIcon className="w-4 h-4" />
-                    </button>
+                <div className="flex gap-2 flex-shrink-0">
+                    <IconButton onClick={handleEdit} label={t('places.edit')} variant="secondary">
+                        <PencilIcon className="w-5 h-5" aria-hidden="true" />
+                    </IconButton>
+                    <IconButton onClick={handleDelete} label={t('places.delete')} className="text-danger">
+                        <TrashIcon className="w-5 h-5" aria-hidden="true" />
+                    </IconButton>
                 </div>
             </div>
 
