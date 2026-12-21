@@ -2,6 +2,7 @@ import { Readable, Transform } from 'node:stream';
 import { createGunzip } from 'node:zlib';
 import { createImportDatabase } from './lib/neon-import-database.mjs';
 import { forEachMtgJsonEntry } from './lib/mtg-json-stream.mjs';
+import { assertMarketRowsReady } from './lib/mtg-market-quality.mjs';
 
 const MTGJSON_IDENTIFIERS_URL =
     process.env.MTGJSON_IDENTIFIERS_URL ?? 'https://mtgjson.com/api/v5/AllIdentifiers.json.gz';
@@ -383,6 +384,7 @@ async function persistRows(rows) {
         return;
     }
     if (!db) throw new Error('Database client not configured.');
+    assertMarketRowsReady(rows);
 
     const ingestionRun = await assertOk(
         await db

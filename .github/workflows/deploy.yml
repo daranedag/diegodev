@@ -20,7 +20,7 @@ on:
                     - 'false'
                     - 'true'
     schedule:
-        # Weekly MTGTop8 refresh: Mondays at 08:17 UTC.
+        # Weekly MTGTop8 and MTGJSON refresh: Mondays at 08:17 UTC.
         - cron: '17 8 * * 1'
 
 # Importers only require read access to repository contents.
@@ -36,7 +36,7 @@ jobs:
     import-mtg-data:
         if: github.event_name == 'schedule' || inputs.import_mtg_meta == 'true' || inputs.import_mtg_market == 'true'
         runs-on: ubuntu-latest
-        timeout-minutes: 30
+        timeout-minutes: 65
         permissions:
             contents: read
         env:
@@ -59,16 +59,20 @@ jobs:
                   cache: 'pnpm'
 
             - name: Install dependencies
+              id: install
               run: pnpm install --prod --frozen-lockfile --ignore-scripts
 
             - name: Import MTGTop8 metagame decks
               if: github.event_name == 'schedule' || inputs.import_mtg_meta == 'true'
+              timeout-minutes: 30
               run: pnpm run mtg:import-meta
               env:
                   DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
 
             - name: Import MTGJSON market data
-              if: inputs.import_mtg_market == 'true'
+              # A failed metagame import must not prevent the market refresh.
+              if: ${{ !cancelled() && steps.install.outcome == 'success' && (github.event_name == 'schedule' || inputs.import_mtg_market == 'true') }}
+              timeout-minutes: 30
               run: pnpm run mtg:import-market
               env:
                   DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
