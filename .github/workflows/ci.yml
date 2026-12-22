@@ -55,6 +55,9 @@ jobs:
             - name: MTG importer tests
               run: pnpm run test:mtg-import
 
+            - name: Monitoring and backup safety tests
+              run: pnpm run test:monitoring
+
             - name: Generate Next.js route types
               run: pnpm exec next typegen
 
