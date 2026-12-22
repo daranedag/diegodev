@@ -17,7 +17,7 @@ El monitor de datos usa en el paso final el secreto ya existente `NEON_DATABASE_
 
 Después de publicar, ejecutar [Production monitoring](https://github.com/daranedag/diegodev/actions/workflows/monitoring.yml) manualmente en `main`. Verificar ambos jobs; en las ejecuciones programadas es normal que el job correspondiente a la otra frecuencia aparezca como `skipped`.
 
-En [GitHub → Notifications](https://github.com/settings/notifications), configurar Actions → Email / On GitHub → Only notify for failed workflows. Las notificaciones de cron dependen del usuario que configuró la programación y de sus preferencias. No se ha verificado el correo ni se ha configurado un servicio adicional de alertas.
+En [GitHub → Notifications](https://github.com/settings/notifications), configurar Actions → Email / On GitHub → Only notify for failed workflows. Las notificaciones de cron dependen del usuario que configuró la programación y de sus preferencias. El usuario confirmó la recepción de notificaciones por correo el 22/12/2026. No se ha configurado un servicio adicional de alertas.
 
 Ante una alerta:
 
@@ -36,6 +36,8 @@ El PITR es útil ante problemas recientes, pero no sustituye una copia independi
 El script `scripts/neon-backup.mjs` crea un `pg_dump` de toda la base `neondb` en formato custom, transmitido directamente a `age`. No deja SQL ni dump sin cifrar en disco. Se utiliza la conexión directa `DATABASE_URL_UNPOOLED` de `.env.neon.local` o del entorno, con hostname fijo de producción, TLS verificado y sin credenciales en argumentos. Exige un directorio existente fuera del repositorio y un destinatario público age. El archivo se publica con un nombre único solo cuando ambos procesos finalizan correctamente; no elimina copias anteriores.
 
 Requisitos (instalar desde sitios oficiales):
+
+En Windows, el script prepara temporalmente un archivo PEM con las autoridades certificadoras públicas incluidas en Node.js, para evitar depender del almacén de certificados predeterminado de OpenSSL de PostgreSQL. Mantiene `sslmode=verify-full` y `channel_binding=require`; fuera de Windows, utiliza `sslrootcert=system`. El archivo temporal no contiene datos ni claves del respaldo.
 
 - PostgreSQL 18 o posterior (`pg_dump`, `pg_restore`, opcionalmente `psql` y servidor local para el ejercicio). El servidor de Neon usa PostgreSQL 18. https://www.postgresql.org/download/windows/
 - `age` y `age-keygen` disponibles en PATH. https://github.com/FiloSottile/age/releases
@@ -68,11 +70,40 @@ Remove-Item Env:NEON_RESTORE_TEST_DATABASE_URL
 
 El script rechaza hosts remotos y cualquier base con nombre diferente o tablas preexistentes. Verifica primero íntegramente la copia, y restaura por streaming con una sola transacción y `--exit-on-error`, sin `--clean`. Después comprueba la existencia y recuentos agregados de blog, kanban, lugares, cartas MTG y precios, y exige datos en las dos tablas de mercado/cartas. Si PostgreSQL rechaza algún objeto gestionado por Neon, se debe revisar el error en una instancia aislada; no forzar restauración parcial de producción. Comparar los recuentos con la referencia del momento de la copia y verificar consultas representativas antes de considerar recuperable la aplicación. No abrir la base de prueba a la red; destruirla después de verificarla con autorización.
 
-Recomendación de política, pendiente de activar después del primer respaldo real y su restauración: respaldo diario en el equipo mediante el Programador de tareas de Windows si permanece encendido, conservar 7 diarios y 4 semanales en una ubicación privada, con una copia adicional separada. Antes de borrar una copia antigua, validar otra reciente y su clave. Si el equipo está apagado, la tarea no garantiza RPO de 24 horas; comprobar fechas de los respaldos. No hay servicio pago ni operación automática de eliminación configurada.
+### Automatización local (Windows)
+
+Implementada en el repositorio. El usuario confirmó el registro y la primera ejecución exitosa de la tarea de Windows el 22/12/2026. Usa la identidad Age que ya existe y la URL de producción que ya utiliza el script; no configura nuevas credenciales ni un servicio pagado.
+
+Desde PowerShell, en la raíz del proyecto y con `node`, `pg_dump`, `age` y `age-keygen` disponibles:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\install-neon-backup-task.ps1
+```
+
+Los valores predeterminados son `D:\Respaldos\diegodev`, `$env:LOCALAPPDATA\DieguiBackupKeys\diegodev-age.txt` y las 10:00 hora local de Windows. Para otras rutas u horario, usar los parámetros `-BackupDir`, `-IdentityPath` y `-At '10:00'`. Si se necesita cambiar una tarea existente, añadir `-Update`. La tarea `DieguiDev - Neon Backup` funciona con el usuario conectado, sin elevación ni contraseña almacenada; no garantiza ejecución si el equipo está apagado, suspendido, sin red o el usuario cerró sesión. Intenta iniciar después de una ejecución perdida y reintenta dos veces con 15 minutos de intervalo si falla; no permite que se superpongan instancias de la tarea.
+
+Para comprobar la primera ejecución sin esperar al horario:
+
+```powershell
+Start-ScheduledTask -TaskName 'DieguiDev - Neon Backup'
+# Esperar a que termine:
+Get-ScheduledTaskInfo -TaskName 'DieguiDev - Neon Backup' |
+    Select-Object LastRunTime, LastTaskResult, NextRunTime
+Get-ChildItem "$env:LOCALAPPDATA\DieguiBackupLogs" -Filter '*.log' |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1 |
+    Get-Content
+```
+
+El resultado debe ser `LastTaskResult = 0`, con un archivo `.dump.age` nuevo, su marcador `.verified.json` y el mensaje `Scheduled backup verified`. El comando manual equivalente es `pnpm run backup:neon scheduled $backupDir $keyFile`. El marcador se escribe solo después de autenticar el respaldo recién generado con Age; si el backup o la verificación falla, no se aplica retención. La política conserva la copia más reciente de siete fechas UTC distintas con respaldo exitoso y cuatro semanas anteriores distintas no representadas por las diarias. Solo elimina archivos gestionados por esta automatización que tengan un marcador válido; respeta respaldos manuales (incluido el primero ya probado), archivos no reconocidos y enlaces. Si el proceso se interrumpe abruptamente, puede quedar `.diegodev-scheduled-backup.lock`; comprobar primero que no hay procesos de respaldo activos antes de retirar manualmente el directorio de bloqueo vacío. No eliminar archivos `.partial` automáticamente.
+
+Los logs se guardan en una ubicación privada del perfil local, sin imprimir credenciales y sin enviar correos automáticos por fallos locales (las alertas de GitHub corresponden al monitor de producción). La clave privada debe permanecer protegida y accesible al usuario que ejecuta la tarea. Conservar una copia independiente del respaldo cifrado y otra copia protegida de la identidad Age por separado; la automatización no sincroniza archivos externos. Revisar semanalmente los logs, la fecha del último respaldo y el consumo de Neon; repetir la restauración local manualmente cada mes sin almacenar la contraseña de PostgreSQL en la tarea.
 
 ## Verificación inicial
 
 - Neon: últimas cuatro ingestas completas, MTGJSON 37.020 cartas y MTGTop8 100 mazos por formato el 21/12/2026.
-- Pruebas de monitor y seguridad de backup: 4 agregadas al CI. Se validan fechas, faltantes, fallos, tokens de estado HTTP, destino de conexión y rechazo de restauración remota. Los tests no leen ni escriben datos reales.
-- El intento de acceso HTTP local al dominio devolvió `fetch failed` en los tres intentos; no permite distinguir restricciones de red de una incidencia real. La prueba del monitor sobre GitHub Actions queda pendiente.
-- En este equipo no se encontraron `pg_dump`, `pg_restore`, `age` ni `age-keygen` en PATH. No se creó un archivo de datos ni se ejecutó una restauración real. Pendientes: instalar herramientas, elegir directorio privado y generar identidad, realizar primer respaldo, autenticarlo y restaurar en una instancia local aislada. La ejecución en GitHub y las notificaciones también están pendientes de publicación.
+- Pruebas de monitor y seguridad de backup: 6 exitosas en local tras incorporar diagnósticos sin datos sensibles y la compatibilidad de certificados TLS en Windows. Los tests no leen ni escriben datos reales.
+- GitHub Actions: primera ejecución de `Production monitoring` exitosa, con ambos controles aprobados. El usuario confirmó la recepción de las notificaciones por correo.
+- 22/12/2026, 09:50 hora de Chile: primer respaldo cifrado generado exitosamente en Windows (`20.609.197` bytes), según la salida comunicada por el usuario. Se mantuvieron la verificación TLS completa y el cifrado Age.
+- 22/12/2026: el usuario confirmó la restauración exitosa en PostgreSQL local y la comparación satisfactoria de los datos restaurados. El ejercicio valida el respaldo lógico; no acredita la recuperación integral de Neon Auth, OAuth, secretos ni configuración de infraestructura. No se registraron recuentos concretos ni se verificó independientemente la comparación.
+- 22/12/2026: el usuario confirmó la validación de la tarea automática de Windows y su primera ejecución. Las 8 pruebas automatizadas de monitoreo y respaldos pasaron localmente; la ejecución programada fue confirmada por el usuario, no inspeccionada de forma independiente.
+- Pendientes operativos: confirmar una segunda copia cifrada fuera del equipo y una copia protegida separada de la clave privada, revisar periódicamente respaldos y consumo, repetir la restauración local mensualmente y decidir cuándo eliminar la base local de prueba que contiene datos restaurados.

@@ -1,12 +1,13 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, rmdirSync, statSync } from 'node:fs';
 import { parseEnv } from 'node:util';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { productionConnection } from './lib/production-monitor.mjs';
-import { outsideRepository, localRestoreConnection, postgresEnvironment } from './lib/backup-safety.mjs';
+import { outsideRepository, localRestoreConnection, postgresEnvironment, postgresFailureHint, backupRootCertificate } from './lib/backup-safety.mjs';
+import { markVerified, pruneVerified } from './lib/backup-retention.mjs';
 
 function requirePostgres(command) {
     const result = spawnSync(command, ['--version'], { encoding: 'utf8', windowsHide: true });
@@ -20,9 +21,12 @@ function requireAge() {
 
 function launch(command, args, env, stdio) {
     const child = spawn(command, args, { env, windowsHide: true, stdio });
+    let stderr = '';
+    child.stderr?.setEncoding('utf8');
+    child.stderr?.on('data', chunk => { stderr = (stderr + chunk).slice(-8192); });
     const done = new Promise((resolve, reject) => {
         child.once('error', () => reject(new Error(`Could not start ${command}`)));
-        child.once('close', code => code === 0 ? resolve() : reject(new Error(`${command} exited with code ${code}`)));
+        child.once('close', code => code === 0 ? resolve() : reject(new Error(`${command} exited with code ${code}${child.stderr ? `. ${postgresFailureHint(stderr)}` : ''}`)));
     });
     return { child, done };
 }
@@ -42,14 +46,38 @@ async function backup(directory, recipient) {
     const name = `diegodev-${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID()}.dump.age`;
     const output = join(target, name);
     const partial = `${output}.partial`;
+    const rootCertificate = backupRootCertificate();
     try {
-        const dump = launch('pg_dump', ['--format=custom', '--no-password'], postgresEnvironment(url, true), ['ignore', 'pipe', 'ignore']);
+        const dump = launch('pg_dump', ['--format=custom', '--no-password'], postgresEnvironment(url, true, rootCertificate.path), ['ignore', 'pipe', 'pipe']);
         const encrypt = launch('age', ['--encrypt', '--recipient', recipient, '--output', partial], process.env, ['pipe', 'ignore', 'ignore']);
         await streamProcesses(dump, encrypt);
         if (!statSync(partial).size) throw new Error('Empty encrypted backup');
         renameSync(partial, output);
         console.log(`Encrypted backup created: ${name} (${statSync(output).size} bytes). Verify with your private identity.`);
+        return output;
     } catch (error) { rmSync(partial, { force: true }); throw error; }
+    finally {
+        try { rootCertificate.dispose(); }
+        catch { console.warn('Could not remove temporary public CA bundle.'); }
+    }
+}
+
+async function scheduled(directory, identity) {
+    requireAge();
+    const target = outsideRepository(directory);
+    const key = outsideRepository(outsideRepository(identity), target);
+    const recipient = spawnSync('age-keygen', ['-y', key], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+    if (recipient.status !== 0 || !/^age1[a-z0-9]+$/.test(recipient.stdout?.trim() ?? '')) throw new Error('Could not derive age public recipient from the private identity');
+    const lock = join(target, '.diegodev-scheduled-backup.lock');
+    try { mkdirSync(lock); }
+    catch { throw new Error('Scheduled backup lock unavailable; check for another running or interrupted backup'); }
+    try {
+        const archive = await backup(target, recipient.stdout.trim());
+        await verify(archive, key);
+        markVerified(target, basename(archive));
+        const result = pruneVerified(target, basename(archive));
+        console.log(`Scheduled backup verified. Managed archives kept: ${result.kept}; expired managed archives removed: ${result.removed}.`);
+    } finally { rmdirSync(lock); }
 }
 
 async function verify(archive, identity) {
@@ -79,7 +107,7 @@ async function restoreTest(archive, identity) {
         if (rows[0].count !== 0) throw new Error('Restore target must contain no user tables');
     } finally { await client.end().catch(() => {}); }
     const decrypt = launch('age', ['--decrypt', '--identity', key, file], process.env, ['ignore', 'pipe', 'ignore']);
-    const restore = launch('pg_restore', ['--dbname', env.PGDATABASE, '--no-password', '--no-owner', '--no-acl', '--exit-on-error', '--single-transaction'], env, ['pipe', 'ignore', 'ignore']);
+    const restore = launch('pg_restore', ['--dbname', env.PGDATABASE, '--no-password', '--no-owner', '--no-acl', '--exit-on-error', '--single-transaction'], env, ['pipe', 'ignore', 'pipe']);
     await streamProcesses(decrypt, restore);
     const check = new pg.Client(config);
     try {
@@ -100,10 +128,11 @@ try {
     if (mode === 'backup' && first && second) await backup(first, second);
     else if (mode === 'verify' && first && second) await verify(first, second);
     else if (mode === 'restore-test' && first && second) await restoreTest(first, second);
-    else throw new Error('Usage: backup <existing external folder> <age public recipient> | verify <archive> <identity> | restore-test <archive> <identity>');
+    else if (mode === 'scheduled' && first && second) await scheduled(first, second);
+    else throw new Error('Usage: backup <existing external folder> <age public recipient> | verify <archive> <identity> | restore-test <archive> <identity> | scheduled <existing external folder> <identity>');
 } catch (error) {
     // Only internally generated safe errors are displayed; raw DB errors may contain connection details.
     console.error('Backup operation failed. Check required executables, external paths, credentials and database permissions. No production restore is supported.');
-    if (/^(Usage:|pg_dump 18|pg_restore 18|age must|Provide an age|Expected the verified|Restore requires|Backup destination|Restore target|Could not start|pg_dump exited|pg_restore exited|age exited|Decrypted payload)/.test(error.message)) console.error(error.message);
+    if (/^(Usage:|pg_dump 18|pg_restore 18|age must|Provide an age|Expected the verified|Restore requires|Backup destination|Restore target|Could not start|pg_dump exited|pg_restore exited|age exited|Decrypted payload|Could not derive age|Scheduled backup lock unavailable|Fresh verified backup missing)/.test(error.message)) console.error(error.message);
     process.exitCode = 1;
 }
