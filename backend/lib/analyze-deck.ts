@@ -1,5 +1,7 @@
 import { createAuthClient } from '@neon/neon-js/auth';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { addCardCandidate, illegalCardNames, isCardLegal, normalizeCardName } from './card-resolution.mjs';
+import { ANALYSIS_CACHE_TTL_MS, getDeckHash } from '../../src/lib/mtg-analysis-cache.mjs';
 
 // MTG analysis service: Neon Data API and Neon Auth.
 const DEFAULT_ALLOWED_ORIGINS = [
@@ -14,7 +16,6 @@ const MAX_DECK_LINES = 250;
 const MAX_UNIQUE_CARDS = 200;
 const MAX_QUANTITY_PER_LINE = 100;
 const MAX_TOTAL_CARDS = 500;
-const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const UPSTREAM_TIMEOUT_MS = 8_000;
 
 function allowedOrigins(): Set<string> {
@@ -58,7 +59,6 @@ async function fetchWithTimeout(
 }
 
 const VALID_FORMATS = ["standard", "modern", "pauper"] as const;
-const ANALYSIS_CACHE_VERSION = "mtg-agent-v3-market-tooltips";
 type Format = (typeof VALID_FORMATS)[number];
 
 interface DeckCard {
@@ -209,22 +209,6 @@ function validateDecklistInput(rawDecklist: unknown, deckName: unknown): string 
 }
 
 // ── REST helper for reading public DB tables ───────────────────────────────────
-function normalizeDecklistForHash(rawDecklist: string, formatSlug: string): string {
-    const normalizedLines = rawDecklist
-        .split("\n")
-        .map((line) => line.trim().replace(/\s+/g, " "))
-        .filter(Boolean)
-        .join("\n");
-    return `${ANALYSIS_CACHE_VERSION}\n${formatSlug}\n${normalizedLines}`;
-}
-
-async function sha256Hex(value: string): Promise<string> {
-    const bytes = new TextEncoder().encode(value);
-    const hash = await crypto.subtle.digest("SHA-256", bytes);
-    return [...new Uint8Array(hash)]
-        .map((byte) => byte.toString(16).padStart(2, "0"))
-        .join("");
-}
 
 async function dbSelect(
     baseUrl: string,
@@ -317,7 +301,7 @@ async function getServerCachedAnalysis(
     url.searchParams.set("select", "analysis_data,created_at");
     url.searchParams.set("deck_hash", `eq.${deckHash}`);
     url.searchParams.set("status", "eq.completed");
-    url.searchParams.set("created_at", `gte.${new Date(Date.now() - CACHE_TTL_MS).toISOString()}`);
+    url.searchParams.set("created_at", `gte.${new Date(Date.now() - ANALYSIS_CACHE_TTL_MS).toISOString()}`);
     url.searchParams.set("order", "created_at.desc");
     url.searchParams.set("limit", "1");
     const res = await fetchWithTimeout(url, {
@@ -890,13 +874,6 @@ async function fetchScryfallCards(
 }
 
 // ── Main handler ──────────────────────────────────────────────────────────────
-function normalizeCardName(name: string): string {
-    return name
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .trim();
-}
 
 function isBasicLand(card: CardData | undefined, cardName: string): boolean {
     if (card?.type_line?.toLowerCase().includes("basic land")) return true;
@@ -926,11 +903,6 @@ function maxCopiesForCard(card: CardData | undefined, cardName: string): number 
     return 4;
 }
 
-function isCardLegal(card: CardData | undefined, legalOracleIds: Set<string>, formatSlug: string): boolean {
-    if (!card) return false;
-    if (legalOracleIds.has(card.oracle_id)) return true;
-    return card.legalities?.[formatSlug] === "legal";
-}
 
 function getCopyViolations(
     allCards: DeckCard[],
@@ -1148,7 +1120,7 @@ async function validateRecommendations(
                 type_line: card.type_line,
                 legalities: card.legalities,
             };
-            cardMap.set(normalizeCardName(card.name), entry);
+            addCardCandidate(cardMap, entry, legalOracleIds, formatSlug);
         }
     }
 
@@ -1297,7 +1269,7 @@ export async function analyzeDeckForConfig(req: Request, config?: AnalysisConfig
         const safeDecklist = (raw_decklist as string).trim();
         const safeFormat = format_slug as Format;
         const safeDeckName = typeof deck_name === "string" ? deck_name.trim() || null : null;
-        const deckHash = await sha256Hex(normalizeDecklistForHash(safeDecklist, safeFormat));
+        const deckHash = await getDeckHash(safeDecklist, safeFormat);
 
         const cachedAnalysis = await getServerCachedAnalysis(
             DATA_API_URL,
@@ -1410,7 +1382,7 @@ export async function analyzeDeckForConfig(req: Request, config?: AnalysisConfig
 
         {
             for (const card of dbCards) {
-                cardMap.set(normalizeCardName(card.name), card);
+                addCardCandidate(cardMap, card, legalOracleIds, safeFormat);
             }
 
             // Cards not found in our local DB — try Scryfall as fallback
@@ -1432,11 +1404,11 @@ export async function analyzeDeckForConfig(req: Request, config?: AnalysisConfig
                         legalities: sc.legalities,
                     };
                     dbCards.push(entry);
-                    cardMap.set(normalizeCardName(sc.name), entry);
                     // Mark as legal if Scryfall confirms it for the target format
                     if (sc.legalities?.[safeFormat] === "legal") {
                         legalOracleIds.add(sc.oracle_id);
                     }
+                    addCardCandidate(cardMap, entry, legalOracleIds, safeFormat);
                 }
             }
 
@@ -1444,9 +1416,7 @@ export async function analyzeDeckForConfig(req: Request, config?: AnalysisConfig
 
             // Illegal = in DB (or Scryfall) but not legal in this format,
             // OR genuinely not found anywhere
-            const inDbButIllegal = dbCards
-                .filter((c) => !isCardLegal(c, legalOracleIds, safeFormat))
-                .map((c) => c.name);
+            const inDbButIllegal = illegalCardNames(cardMap.values(), legalOracleIds, safeFormat);
             illegalCards = [
                 ...inDbButIllegal,
                 ...trulyNotFound.map((n) => `${n} (no encontrada)`),

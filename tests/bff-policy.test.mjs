@@ -6,6 +6,50 @@ import { validateNeonEnvironment } from '../src/server/neon-environment.mjs';
 import { BLOG_PAGE_SIZE, initialBlogOperation, matchingBlogSeed } from '../src/lib/blog-list.mjs';
 import { ENFORCED_CSP, REPORT_ONLY_CSP, securityHeaders, isJsonContentType } from '../src/lib/security-policy.mjs';
 import { neon } from '../src/data-client.js';
+import { addCardCandidate, illegalCardNames, isCardLegal } from '../backend/lib/card-resolution.mjs';
+import { ANALYSIS_CACHE_TTL_MS, getDeckHash, isFreshAnalysis } from '../src/lib/mtg-analysis-cache.mjs';
+
+test('Starscape Cleric resolves to the legal card, not its same-name Offspring token, in either row order', () => {
+    const card = { oracle_id: '8d72ddb3-ef6e-4847-b6d4-5d85b1dd5802', name: 'Starscape Cleric', type_line: 'Creature — Bat Cleric' };
+    const token = { oracle_id: '7bdb02d9-20e2-40a9-a895-f1da83d739f4', name: 'Starscape Cleric', type_line: 'Token Creature — Bat Cleric' };
+    for (const ordered of [[card, token], [token, card]]) {
+        const legalIds = new Set([card.oracle_id]);
+        const resolved = new Map();
+        ordered.forEach(record => addCardCandidate(resolved, record, legalIds, 'standard'));
+        assert.equal(resolved.size, 1);
+        assert.equal(resolved.get('starscape cleric'), card);
+        assert.deepEqual(illegalCardNames(resolved.values(), legalIds, 'standard'), []);
+        assert.equal(isCardLegal(resolved.get('starscape cleric'), legalIds, 'standard'), true);
+
+        const pauper = new Map();
+        ordered.forEach(record => addCardCandidate(pauper, record, new Set(), 'pauper'));
+        assert.equal(pauper.get('starscape cleric'), card);
+        assert.deepEqual(illegalCardNames(pauper.values(), new Set(), 'pauper'), ['Starscape Cleric']);
+    }
+    assert.equal(isCardLegal(token, new Set([token.oracle_id]), 'standard'), false);
+});
+
+test('MTG card resolution retains Scryfall legality and rejects token-only cards', () => {
+    const legal = { oracle_id: 'real', name: 'Example', type_line: 'Creature', legalities: { standard: 'legal' } };
+    const token = { oracle_id: 'token', name: 'Example', type_line: 'Token Creature' };
+    const resolved = new Map();
+    addCardCandidate(resolved, token, new Set(), 'standard');
+    assert.deepEqual(illegalCardNames(resolved.values(), new Set(), 'standard'), ['Example']);
+    addCardCandidate(resolved, legal, new Set(), 'standard');
+    assert.deepEqual(illegalCardNames(resolved.values(), new Set(), 'standard'), []);
+});
+
+test('MTG analysis invalidates the previous cache version and expires results after six hours', async () => {
+    const legacy = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mtg-agent-v3-market-tooltips\nstandard\n4 Starscape Cleric'))).toString('hex');
+    const current = await getDeckHash('4 Starscape Cleric', 'standard');
+    assert.notEqual(current, legacy);
+    assert.equal(await getDeckHash('  4   Starscape Cleric\n', 'standard'), current);
+    assert.notEqual(await getDeckHash('4 Starscape Cleric', 'pauper'), current);
+    const now = Date.parse('2026-12-21T23:00:00Z');
+    assert.equal(isFreshAnalysis(new Date(now - ANALYSIS_CACHE_TTL_MS + 1).toISOString(), now), true);
+    assert.equal(isFreshAnalysis(new Date(now - ANALYSIS_CACHE_TTL_MS).toISOString(), now), false);
+    assert.equal(isFreshAnalysis(null, now), false);
+});
 
 test('MTG analysis uses the same-origin BFF and session cookies', async t => {
     const payload = { raw_decklist: '60 Mountain', format_slug: 'standard', deck_name: null };

@@ -1,23 +1,5 @@
 import { neon } from '@/data-client';
-
-const ANALYSIS_CACHE_VERSION = 'mtg-agent-v3-market-tooltips';
-
-function normalizeDecklistForHash(rawDecklist, formatSlug) {
-    const normalizedLines = rawDecklist
-        .split('\n')
-        .map((line) => line.trim().replace(/\s+/g, ' '))
-        .filter(Boolean)
-        .join('\n');
-    return `${ANALYSIS_CACHE_VERSION}\n${formatSlug}\n${normalizedLines}`;
-}
-
-async function sha256Hex(value) {
-    const bytes = new TextEncoder().encode(value);
-    const hash = await crypto.subtle.digest('SHA-256', bytes);
-    return [...new Uint8Array(hash)]
-        .map((byte) => byte.toString(16).padStart(2, '0'))
-        .join('');
-}
+import { getDeckHash, isFreshAnalysis } from '@/lib/mtg-analysis-cache.mjs';
 
 /**
  * Service layer for the MTG Agent module.
@@ -25,7 +7,7 @@ async function sha256Hex(value) {
  */
 export class MtgAgentService {
     static async getDeckHash(rawDecklist, formatSlug) {
-        return sha256Hex(normalizeDecklistForHash(rawDecklist, formatSlug));
+        return getDeckHash(rawDecklist, formatSlug);
     }
 
     /**
@@ -111,7 +93,7 @@ export class MtgAgentService {
             throw new Error(error.message);
         }
 
-        return data ?? null;
+        return isFreshAnalysis(data?.created_at) ? data : null;
     }
 
     /**
