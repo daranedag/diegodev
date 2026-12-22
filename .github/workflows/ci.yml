@@ -20,7 +20,7 @@ jobs:
         # Keep this name stable if configured as a required status check.
         name: Validate Next.js
         runs-on: ubuntu-latest
-        timeout-minutes: 20
+        timeout-minutes: 30
         env:
             CI: 'true'
             NEXT_TELEMETRY_DISABLED: '1'
@@ -66,3 +66,21 @@ jobs:
 
             - name: Production build
               run: pnpm run build:next
+
+            - name: Install Chromium for E2E
+              run: pnpm exec playwright install --with-deps chromium
+
+            - name: Browser end-to-end tests
+              id: e2e
+              run: pnpm run test:e2e
+
+            - name: Upload E2E failure report
+              if: failure() && steps.e2e.outcome == 'failure'
+              uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+              with:
+                  name: playwright-failure-report
+                  path: |
+                      playwright-report/
+                      test-results/
+                  retention-days: 7
+                  if-no-files-found: ignore

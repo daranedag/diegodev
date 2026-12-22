@@ -1,0 +1,45 @@
+import { analysisFixture, article, articleSlug, authCookie, origin, sessionFixture, testToken, user } from './data.mjs';
+
+export async function mockBrowser(context, { authenticated = false, analysisError = false } = {}) {
+    let signedIn = authenticated;
+    // Playwright derives Secure from the scheme when given a URL, overriding
+    // secure:true for HTTP localhost. Use domain/path to preserve the required
+    // Secure attribute of the __Secure- cookie; Chromium trusts localhost.
+    if (signedIn) await context.addCookies([{ name: authCookie, value: testToken, domain: new URL(origin).hostname, path: '/', httpOnly: true, secure: true, sameSite: 'Lax' }]);
+    const json = (route, data, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
+    const response = (route, data, count = null) => json(route, { data, count, error: null });
+    await context.route('**/*', async route => {
+        const request = route.request();
+        const url = new URL(request.url());
+        if (url.origin !== origin) return route.abort();
+        if (url.pathname === '/api/auth/get-session') return json(route, signedIn ? sessionFixture() : null);
+        if (url.pathname === '/api/auth/sign-out') {
+            signedIn = false;
+            await context.clearCookies();
+            return json(route, { success: true });
+        }
+        if (url.pathname === '/api/auth/sign-in/social') return json(route, { message: 'OAuth simulado, sin conexión externa' }, 400);
+        if (url.pathname === '/api/data/blog_posts') {
+            const descriptor = request.postDataJSON();
+            const filter = field => descriptor.filters?.find(item => item.field === field)?.value;
+            const lang = filter('blog_post_translations.language_code') === 'en' ? 'en' : 'es';
+            const slug = filter('slug');
+            if (descriptor.single) return slug === articleSlug ? response(route, article(lang, true)) : json(route, { error: { message: 'Not found' } }, 404);
+            if (filter('id')) return response(route, []);
+            return response(route, [article(lang)], 1);
+        }
+        if (url.pathname === '/api/data/ensure_app_user' && signedIn) return response(route, user);
+        if (url.pathname === '/api/data/mtg_analysis_runs' && signedIn) {
+            const descriptor = request.postDataJSON();
+            if (descriptor.op === 'insert') return response(route, { id: 'e2e-analysis-id' });
+            return response(route, descriptor.single ? null : []);
+        }
+        if (url.pathname === '/api/mtg/analyze' && signedIn) {
+            if (analysisError) return json(route, { error: { message: 'Análisis no disponible (prueba)' } }, 503);
+            return json(route, analysisFixture(request.postDataJSON()));
+        }
+        // Never pass unexpected client data/auth writes through to the app.
+        if (url.pathname.startsWith('/api/data/') || url.pathname.startsWith('/api/auth/') || url.pathname.startsWith('/api/mtg/')) return json(route, { error: { message: 'Unmocked E2E request' } }, 403);
+        return route.continue();
+    });
+}

@@ -18,6 +18,8 @@
         "test:design": "node --test tests/design-system.test.mjs",
         "test:mtg-import": "node --test tests/mtg-json-stream.test.mjs",
         "test:monitoring": "node --test tests/production-monitor.test.mjs",
+        "test:e2e": "playwright test",
+        "test:e2e:ui": "playwright test --ui",
         "backup:neon": "node scripts/neon-backup.mjs",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
@@ -52,6 +54,7 @@
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
+        "@playwright/test": "1.66.1",
         "@types/node": "^22.0.0",
         "@types/react": "^19.1.16",
         "@types/react-dom": "^19.1.9",

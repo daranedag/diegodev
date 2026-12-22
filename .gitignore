@@ -12,6 +12,9 @@ node_modules
 dist
 dist-ssr
 .next/
+playwright-report/
+test-results/
+playwright/.cache/
 next-env.d.ts
 *.tsbuildinfo
 .vercel/
