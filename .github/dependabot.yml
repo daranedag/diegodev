@@ -3,6 +3,7 @@ updates:
     # GitHub uses the npm ecosystem identifier for pnpm projects.
     - package-ecosystem: npm
       directory: /
+      target-branch: preview
       schedule:
           interval: weekly
           day: tuesday
@@ -35,6 +36,7 @@ updates:
     # Keep workflow action pins current, with individual PRs for review.
     - package-ecosystem: github-actions
       directory: /
+      target-branch: preview
       schedule:
           interval: weekly
           day: tuesday
