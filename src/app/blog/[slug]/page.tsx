@@ -8,6 +8,8 @@ import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import { blogArticleOperation } from '@/lib/blog-list.mjs';
 import { sanitizeArticleSeed } from '@/server/blog-content.mjs';
+import { StructuredData } from '@/app/structured-data';
+import { articleGraph } from '@/lib/structured-data.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,5 +44,6 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     if (article.missing && (await getArticle(slug, 'en')).missing) notFound();
     // Only sanitized public HTML crosses the RSC boundary. Client-side
     // translation/retry results still pass through the browser sanitizer.
-    return <PageScreen screen="blogPost" initialBlogPost={sanitizeArticleSeed(article.data)} />;
+    const seed = sanitizeArticleSeed(article.data);
+    return <><StructuredData data={articleGraph(slug, seed)} /><PageScreen screen="blogPost" initialBlogPost={seed} /></>;
 }

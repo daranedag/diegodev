@@ -11,6 +11,9 @@ test('homepage renders, exposes noindex and has no horizontal scroll', async ({ 
     await expect(page.getByRole('main')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByText(es.home.aboutTitle)).toBeVisible();
+    const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+    expect(schema['@graph']).toEqual(expect.arrayContaining([expect.objectContaining({ '@type': 'Person', name: es.hero.name }), expect.objectContaining({ '@type': 'WebSite', url: 'https://www.diegui.dev/' })]));
+    for (const link of schema['@graph'].find(node => node['@type'] === 'Person').sameAs) await expect(page.locator(`main a[href="${link}"]`)).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });
 
@@ -33,6 +36,11 @@ test('public route smoke: biography, portfolio, CV and games', async ({ page }) 
             const response = await page.goto(path);
             expect(response.status()).toBe(200);
             await expect(page.getByRole('main')).toBeVisible();
+            const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+            const url = `https://www.diegui.dev${path}`;
+            expect(schema['@graph']).toContainEqual(expect.objectContaining({ '@id': `${url}#webpage`, url }));
+            if (path === '/bio') expect(schema['@graph']).toContainEqual(expect.objectContaining({ '@type': 'ProfilePage', mainEntity: { '@id': 'https://www.diegui.dev/bio#person' } }));
+            if (path.startsWith('/games/')) expect(schema['@graph']).toContainEqual(expect.objectContaining({ '@type': 'WebApplication', url }));
         });
     }
 });
@@ -52,5 +60,6 @@ test('legal pages, robots and health remain accessible', async ({ request }) => 
 test('unknown public route returns 404', async ({ page }) => {
     const response = await page.goto('/e2e-page-does-not-exist');
     expect(response.status()).toBe(404);
+    await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: es.notfound.title })).toBeVisible();
 });

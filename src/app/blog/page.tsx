@@ -2,6 +2,8 @@ import { publicPageMetadata } from '@/lib/site-metadata';
 import { PageScreen } from '@/app/page-screen';
 import { executeDataOperation } from '@/server/data';
 import { BLOG_PAGE_SIZE, initialBlogOperation } from '@/lib/blog-list.mjs';
+import { StructuredData } from '@/app/structured-data';
+import { publicPageGraph } from '@/lib/structured-data.mjs';
 
 export const metadata = publicPageMetadata('/blog');
 export const dynamic = 'force-dynamic';
@@ -18,5 +20,5 @@ export default async function Page() {
     } catch {
         // A temporary upstream error is not an empty blog; let the client retry normally.
     }
-    return <PageScreen screen="blog" initialBlogPage={initialBlogPage} />;
+    return <><StructuredData data={publicPageGraph('/blog', { posts: initialBlogPage?.posts ?? [] })} /><PageScreen screen="blog" initialBlogPage={initialBlogPage} /></>;
 }

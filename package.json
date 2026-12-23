@@ -16,6 +16,7 @@
         "typecheck:next": "tsc --noEmit",
         "test:bff": "node --test tests/bff-policy.test.mjs",
         "test:design": "node --test tests/design-system.test.mjs",
+        "test:seo": "node --test tests/structured-data.test.mjs",
         "test:mtg-import": "node --test tests/mtg-json-stream.test.mjs",
         "test:monitoring": "node --test tests/production-monitor.test.mjs",
         "test:e2e": "playwright test",

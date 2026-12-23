@@ -79,6 +79,7 @@ const BlogPost = ({ isDark, toggleTheme, initialBlogPost = null }) => {
                             <header className="mx-auto max-w-3xl space-y-4">
                                 <PostMeta post={post} />
                                 <h1 className="break-words font-heading text-4xl font-bold leading-tight tracking-tight text-ink sm:text-5xl">{translation.title}</h1>
+                                <p className="text-sm text-muted"><Link to="/bio" className="font-semibold text-brand hover:underline">{t('hero.name')}</Link></p>
                                 {translation.excerpt && <p className="text-lg leading-relaxed text-muted sm:text-xl">{translation.excerpt}</p>}
                                 <PostTags post={post} />
                             </header>

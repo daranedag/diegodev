@@ -42,6 +42,12 @@ test('article body and SEO metadata are visible without JavaScript', async ({ br
         await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
         await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://www.diegui.dev/social-card.png');
         await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+        const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+        const article = schema['@graph'].find(node => node['@type'] === 'BlogPosting');
+        expect(article).toMatchObject({ url: `https://www.diegui.dev/blog/${articleSlug}`, headline: await page.locator('article h1').textContent(), datePublished: '2026-12-01T12:00:00.000Z', author: { '@id': 'https://www.diegui.dev/bio#person', name: 'Diego Araneda', url: 'https://www.diegui.dev/bio' } });
+        expect(article.image).toBeUndefined();
+        await expect(page.locator('article').getByRole('link', { name: 'Diego Araneda' })).toHaveAttribute('href', '/bio');
+        expect(schema['@graph'].find(node => node['@type'] === 'BreadcrumbList').itemListElement.map(item => item.position)).toEqual([1, 2, 3]);
         const image = await request.get('/social-card.png');
         expect(image.ok()).toBeTruthy();
         expect(image.headers()['content-type']).toContain('image/png');
@@ -55,4 +61,5 @@ test('missing article is distinguished from a valid article', async ({ page, con
     await mockBrowser(context);
     const response = await page.goto('/blog/e2e-missing-article');
     expect(response.status()).toBe(404);
+    await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
 });

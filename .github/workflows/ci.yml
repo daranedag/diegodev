@@ -52,6 +52,9 @@ jobs:
             - name: Design and accessibility tests
               run: pnpm run test:design
 
+            - name: Structured data and SEO tests
+              run: pnpm run test:seo
+
             - name: MTG importer tests
               run: pnpm run test:mtg-import
 
