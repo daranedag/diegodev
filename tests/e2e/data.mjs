@@ -14,7 +14,7 @@ export function article(language = 'es', withContent = false) {
     return {
         id: '00000000-0000-4000-8000-000000000002', slug: articleSlug, published_at: '2026-12-01T12:00:00Z',
         cover_image_url: null, reading_time_minutes: 3, views_count: 10, blog_post_tags: [],
-        blog_post_translations: [{ title: english ? 'E2E test article' : 'Artículo de prueba E2E', excerpt: english ? 'A deterministic sample' : 'Un contenido de prueba reproducible', meta_description: 'Fixture E2E', ...(withContent ? { content: '<p>Contenido íntegro de prueba.</p><img src="/favicon.png" onerror="window.__e2eXss = true"><script>window.__e2eXss = true</script><iframe src="https://example.invalid/embed"></iframe>' } : {}) }],
+        blog_post_translations: [{ title: english ? 'E2E test article' : 'Artículo de prueba E2E', excerpt: english ? 'A deterministic sample' : 'Un contenido de prueba reproducible', meta_description: 'Fixture E2E', ...(withContent ? { content: `<p>${english ? 'Full test content.' : 'Contenido íntegro de prueba.'}</p><img src="/favicon.png" onerror="window.__e2eXss = true"><script>window.__e2eXss = true</script><iframe src="https://example.invalid/embed"></iframe>` } : {}) }],
     };
 }
 

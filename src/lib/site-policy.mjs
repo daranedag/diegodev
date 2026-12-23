@@ -1,5 +1,6 @@
 export const SITE_ORIGIN = 'https://www.diegui.dev';
 export const PREVIEW_ORIGIN = 'https://diegodev-git-preview-diego-aranedas-projects.vercel.app';
+export const PRODUCTION_ALIAS = 'diegodev-phi.vercel.app';
 export const PRIVATE_PATHS = ['/kanban', '/places', '/mtg', '/design-system', '/api'];
 
 // Publishing is deliberately opt-in and impossible on a preview deployment.
@@ -8,16 +9,33 @@ export function isIndexable(env) {
 }
 
 export const PUBLIC_PAGES = {
-    '/': ['Diego Araneda', 'Ingeniero Civil en Informática y desarrollador full stack. Portafolio, experiencia y proyectos.'],
-    '/bio': ['Sobre mí', 'Conoce la trayectoria profesional, intereses y experiencia de Diego Araneda.'],
-    '/cv': ['Currículum', 'Experiencia profesional, formación y habilidades de Diego Araneda.'],
-    '/portfolio': ['Portafolio', 'Explora proyectos de desarrollo web y software de Diego Araneda.'],
-    '/blog': ['Blog', 'Artículos sobre desarrollo de software, tecnología y reflexiones personales.'],
-    '/games/wordle': ['Wordle', 'Desafío de palabras para jugar en el navegador.'],
-    '/games/arrow-cube': ['Arrow Cube', 'Desafío de lógica con un cubo de flechas interactivo.'],
-    '/games/cryptogram': ['Cryptogram', 'Desafío de descifrado de palabras y mensajes.'],
-    '/games/tantrix': ['Tantrix', 'Desafío de lógica y conexiones de colores.'],
+    '/': ['Diego Araneda · Desarrollador fullstack en Valdivia', 'Ingeniero Civil en Informática en Valdivia, Chile, con más de 10 años de experiencia. Conoce mis proyectos de software, trayectoria y formas de contacto.'],
+    '/bio': ['Sobre Diego Araneda · Trayectoria profesional', 'Conoce a Diego Araneda, Ingeniero Civil en Informática de Valdivia: su experiencia en desarrollo de software, enfoque profesional e intereses.'],
+    '/cv': ['Currículum de Diego Araneda · Ingeniería informática', 'Consulta y descarga el currículum de Diego Araneda: experiencia laboral, formación, certificaciones y habilidades en desarrollo de software.'],
+    '/portfolio': ['Portafolio de proyectos de software', 'Explora proyectos de desarrollo web y fullstack de Diego Araneda, incluyendo productos digitales, aplicaciones y las tecnologías utilizadas.'],
+    '/blog': ['Blog de desarrollo de software y tecnología', 'Lee artículos de Diego Araneda sobre desarrollo de software, tecnología, experiencias profesionales y reflexiones personales.'],
+    '/games/wordle': ['Wordle · Juego de palabras en español', 'Adivina una palabra de cinco o seis letras en seis intentos. Un nuevo desafío de palabras cada tres horas, directamente en tu navegador.'],
+    '/games/arrow-cube': ['Arrow Cube · Juego de lógica 3D', 'Resuelve un cubo interactivo de flechas: encuentra las salidas libres y despeja el núcleo siguiendo el recorrido de cada flecha.'],
+    '/games/cryptogram': ['Cryptogram · Juego de criptogramas', 'Descifra frases sustituyendo números por letras. Usa las pistas y reconstruye el mensaje antes de cometer tres errores.'],
+    '/games/tantrix': ['Tantrix · Juego de fichas y conexiones', 'Gira y conecta fichas hexagonales para cerrar un circuito de colores que atraviese todas las piezas del desafío.'],
 };
+
+// The Vercel production alias also serves public HTML. Consolidate it into the
+// same canonical origin as the sitemap without touching authentication or APIs.
+/**
+ * @param {Record<string, string | undefined>} env
+ * @returns {Array<{source: string, destination: string, permanent: boolean, has: [{type: 'host', value: string}]}>}
+ */
+export function productionPageRedirects(env) {
+    if (env.VERCEL !== '1' || !isIndexable(env)) return [];
+    const pages = [...Object.keys(PUBLIC_PAGES), '/blog/:slug', '/privacidad', '/condiciones-del-servicio', '/eliminacion-de-datos', '/robots.txt', '/sitemap.xml'];
+    return pages.map(source => ({
+        source,
+        destination: SITE_ORIGIN + source,
+        permanent: true,
+        has: [{ type: 'host', value: PRODUCTION_ALIAS.replace(/\./g, '\\.') }],
+    }));
+}
 
 // Vercel assigns a new hostname to every deployment. Auth cookies and callback
 // URLs must instead use the branch alias already trusted by Neon Auth.

@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateOperation as validate } from '../src/server/data-policy.mjs';
-import { PREVIEW_ORIGIN, previewPageRedirects, safeHttpUrl, validateSocialSignIn } from '../src/lib/site-policy.mjs';
+import { PREVIEW_ORIGIN, PRODUCTION_ALIAS, PUBLIC_PAGES, SITE_ORIGIN, previewPageRedirects, productionPageRedirects, safeHttpUrl, validateSocialSignIn } from '../src/lib/site-policy.mjs';
 import { validateNeonEnvironment } from '../src/server/neon-environment.mjs';
 import { BLOG_PAGE_SIZE, initialBlogOperation, matchingBlogSeed, blogArticleOperation, matchingArticleSeed } from '../src/lib/blog-list.mjs';
 import { ENFORCED_CSP, REPORT_ONLY_CSP, securityHeaders, isJsonContentType } from '../src/lib/security-policy.mjs';
 import { neon } from '../src/data-client.js';
 import { addCardCandidate, illegalCardNames, isCardLegal } from '../backend/lib/card-resolution.mjs';
 import { ANALYSIS_CACHE_TTL_MS, getDeckHash, isFreshAnalysis } from '../src/lib/mtg-analysis-cache.mjs';
+import { sanitizeArticleSeed } from '../src/server/blog-content.mjs';
 
 test('full blog seed is published-only, bounded to one slug, and reused only for Spanish initial navigation', () => {
     const operation = blogArticleOperation('articulo-e2e');
@@ -23,6 +24,26 @@ test('full blog seed is published-only, bounded to one slug, and reused only for
     assert.equal(matchingArticleSeed(seed, seed.slug, 'en', 0), null);
     assert.equal(matchingArticleSeed(seed, seed.slug, 'es', 1), null);
     assert.equal(matchingArticleSeed(seed, 'otro', 'es', 0), null);
+});
+
+test('SSR blog seed strips executable HTML and restricts embeds, preserving article semantics', () => {
+    const hostile = '<h2>Sección</h2><p>Texto <strong>original</strong></p><ul><li>Lista</li></ul><pre><code>const a = 1;</code></pre>'
+        + '<img src="/favicon.png" alt="Imagen" width="40" height="50" onerror="alert(1)"><img src="/other.png">'
+        + '<a href="javascript:alert(1)" onclick="alert(1)">enlace</a><a href="https://example.com" target="_blank">válido</a>'
+        + '<script>alert(1)</script><form><input autofocus onfocus="alert(1)"></form><svg onload="alert(1)"></svg>'
+        + '<iframe src="https://example.invalid/video"></iframe><iframe src="https://www.youtube.com.evil.invalid/video"></iframe>'
+        + '<iframe src="https://a:b@www.youtube.com/video"></iframe><iframe src="https://www.youtube.com:444/video"></iframe>'
+        + '<iframe src="https://www.youtube.com/embed/example" srcdoc="&lt;script&gt;alert(1)&lt;/script&gt;"></iframe>'
+        + '<iframe src="https://player.vimeo.com/video/1"></iframe>';
+    const original = { slug: 'test', blog_post_translations: [{ title: 'Título', content: hostile }] };
+    const safe = sanitizeArticleSeed(original);
+    assert.equal(original.blog_post_translations[0].content, hostile);
+    const html = safe.blog_post_translations[0].content;
+    for (const preserved of ['<h2>Sección</h2>', '<strong>original</strong>', '<ul><li>Lista</li></ul>', '<pre><code>const a = 1;</code></pre>', 'width="40"', 'height="50"', 'alt="Imagen"', 'loading="lazy"', 'decoding="async"', 'rel="noopener noreferrer"', 'https://www.youtube.com/embed/example', 'https://player.vimeo.com/video/1', 'sandbox="allow-scripts allow-same-origin allow-presentation"']) assert.ok(html.includes(preserved), preserved);
+    for (const forbidden of ['<script', 'onerror=', 'onclick=', 'onload=', 'onfocus=', 'javascript:', 'srcdoc=', '<form', '<svg', 'example.invalid', 'evil.invalid', 'a:b@', ':444']) assert.ok(!html.includes(forbidden), forbidden);
+    assert.equal((html.match(/<iframe\b/g) || []).length, 2);
+    assert.equal(sanitizeArticleSeed(null), null);
+    assert.equal(sanitizeArticleSeed({blog_post_translations:[{content:null}]}).blog_post_translations[0].content, '');
 });
 
 test('session restoration reads the SDK-backed same-origin endpoint without exposing or retaining tokens', async t => {
@@ -169,6 +190,23 @@ test('unique Vercel Preview hosts redirect pages to the trusted branch alias onl
     ]) assert.deepEqual(previewPageRedirects(invalid), []);
 });
 const id = '12345678-1234-1234-1234-123456789abc';
+test('production alias redirects only public pages and discovery endpoints to the canonical origin', () => {
+    const env = { VERCEL: '1', VERCEL_ENV: 'production', NEON_BRANCH: 'production', SITE_INDEXABLE: 'true' };
+    const sources = [...Object.keys(PUBLIC_PAGES), '/blog/:slug', '/privacidad', '/condiciones-del-servicio', '/eliminacion-de-datos', '/robots.txt', '/sitemap.xml'];
+    const redirects = productionPageRedirects(env);
+    assert.deepEqual(redirects.map(rule => rule.source), sources);
+    for (const rule of redirects) {
+        assert.equal(rule.destination, SITE_ORIGIN + rule.source);
+        assert.equal(rule.permanent, true);
+        assert.equal(rule.has[0].type, 'host');
+        const pattern = new RegExp(`^${rule.has[0].value}$`);
+        assert.ok(pattern.test(PRODUCTION_ALIAS));
+        for (const host of [new URL(SITE_ORIGIN).hostname, new URL(PREVIEW_ORIGIN).hostname, 'diegui.dev', 'diegodev-phiXvercelYapp']) assert.ok(!pattern.test(host));
+    }
+    for (const invalid of [{ ...env, SITE_INDEXABLE: 'false' }, { ...env, NEON_BRANCH: 'preview' }, { ...env, VERCEL_ENV: 'preview' }, { ...env, VERCEL: undefined }]) {
+        assert.deepEqual(productionPageRedirects(invalid), []);
+    }
+});
 const eq = (field, value) => ({ op: 'eq', field, value });
 const blogFields = 'id,slug,cover_image_url,published_at,views_count,reading_time_minutes,blog_post_translations!inner(title,excerpt,content,meta_description)';
 test('blog is public but always published and language-scoped', () => {

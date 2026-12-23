@@ -7,6 +7,7 @@ import { ApiError } from '@/server/auth';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import { blogArticleOperation } from '@/lib/blog-list.mjs';
+import { sanitizeArticleSeed } from '@/server/blog-content.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
         const translation = data?.blog_post_translations?.[0];
         if (!translation?.title) return fallback;
         return pageMetadata(path, translation.title, translation.meta_description || translation.excerpt || 'Artículo de Diego Araneda.', {
-            article: true, image: safeHttpUrl(data.cover_image_url) || undefined,
+            article: true, image: safeHttpUrl(data.cover_image_url) || undefined, publishedTime: data.published_at,
         });
     } catch { return fallback; }
 }
@@ -39,5 +40,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     if (!blogPath(slug)) notFound();
     const article = await getArticle(slug, 'es');
     if (article.missing && (await getArticle(slug, 'en')).missing) notFound();
-    return <PageScreen screen="blogPost" initialBlogPost={article.data} />;
+    // Only sanitized public HTML crosses the RSC boundary. Client-side
+    // translation/retry results still pass through the browser sanitizer.
+    return <PageScreen screen="blogPost" initialBlogPost={sanitizeArticleSeed(article.data)} />;
 }

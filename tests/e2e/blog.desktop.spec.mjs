@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mockBrowser } from './browser-fixtures.mjs';
-import { articleSlug } from './data.mjs';
+import { articleSlug, origin } from './data.mjs';
 
 test('blog renders fixture, opens article, sanitizes HTML and switches translation', async ({ page, context, request }) => {
     await mockBrowser(context);
@@ -22,7 +22,33 @@ test('blog renders fixture, opens article, sanitizes HTML and switches translati
     expect(articleRequests).toHaveLength(0);
     await page.getByRole('button', { name: 'Cambiar idioma' }).click();
     await expect(page.getByRole('heading', { name: 'E2E test article' })).toBeVisible();
+    await expect(page.getByText('Full test content.')).toBeVisible();
+    await expect(page.locator('.blog-content script, .blog-content iframe, .blog-content [onerror]')).toHaveCount(0);
     expect(articleRequests).toHaveLength(1);
+});
+
+test('article body and SEO metadata are visible without JavaScript', async ({ browser, request }) => {
+    const context = await browser.newContext({ baseURL: origin, javaScriptEnabled: false, locale: 'es-CL' });
+    try {
+        await mockBrowser(context);
+        const page = await context.newPage();
+        const response = await page.goto(`/blog/${articleSlug}`);
+        expect(response.status()).toBe(200);
+        await expect(page.locator('article .blog-content')).toContainText('Contenido íntegro de prueba.');
+        await expect(page.locator('.blog-content script, .blog-content iframe, .blog-content [onerror]')).toHaveCount(0);
+        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://www.diegui.dev/blog/${articleSlug}`);
+        await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article');
+        await expect(page.locator('meta[property="article:published_time"]')).toHaveAttribute('content', '2026-12-01T12:00:00.000Z');
+        await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+        await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://www.diegui.dev/social-card.png');
+        await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+        const image = await request.get('/social-card.png');
+        expect(image.ok()).toBeTruthy();
+        expect(image.headers()['content-type']).toContain('image/png');
+        const png = await image.body();
+        expect(png.readUInt32BE(16)).toBe(1200);
+        expect(png.readUInt32BE(20)).toBe(630);
+    } finally { await context.close(); }
 });
 
 test('missing article is distinguished from a valid article', async ({ page, context }) => {

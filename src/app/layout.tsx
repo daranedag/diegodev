@@ -13,6 +13,7 @@ export const metadata: Metadata = {
     title: 'Diego Araneda | diegui.dev',
     description: defaultDescription,
     metadataBase: new URL(SITE_ORIGIN),
+    authors: [{ name: 'Diego Araneda', url: '/bio' }],
     robots: noIndex,
     icons: { icon: '/favicon.png' },
 };
