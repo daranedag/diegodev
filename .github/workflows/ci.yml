@@ -58,6 +58,9 @@ jobs:
             - name: Monitoring and backup safety tests
               run: pnpm run test:monitoring
 
+            - name: Performance budget logic tests
+              run: pnpm run test:performance:unit
+
             - name: Generate Next.js route types
               run: pnpm exec next typegen
 
@@ -84,3 +87,21 @@ jobs:
                       test-results/
                   retention-days: 7
                   if-no-files-found: ignore
+
+            - name: Laboratory performance (advisory)
+              id: performance
+              continue-on-error: true
+              timeout-minutes: 8
+              run: pnpm run test:performance
+
+            - name: Upload laboratory performance report
+              if: always() && (steps.performance.outcome == 'success' || steps.performance.outcome == 'failure')
+              continue-on-error: true
+              uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.1
+              with:
+                  name: performance-lab
+                  path: |
+                      performance-results/report.json
+                      performance-results/summary.md
+                  retention-days: 14
+                  if-no-files-found: warn

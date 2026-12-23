@@ -78,3 +78,67 @@ Reducción de 181.320 bytes (45,4 %) para estos tres archivos, no una medición 
 - 50/50 pruebas de Node aprobadas; TypeScript y build local exitosos. Los 19 escenarios E2E originales se marcaron exitosos (incluyendo una aserción nueva de ausencia de petición duplicada de artículo). Se añadió además una comprobación de ráfagas de foco a la prueba de OAuth, y los tres escenarios de seguridad se marcaron exitosos al repetirlos. El proceso Playwright no terminó normalmente en el entorno del agente y se interrumpió tras los resultados en ambas ejecuciones.
 - El ejecutable de pnpm en el entorno del agente sigue fallando con `unable to open database file`. Se usaron los runners locales equivalentes y no se cambió el lockfile. Las dependencias locales (Next 16.4.5 y Neon JS 0.10.2) son anteriores a las declaradas actualmente; repetir con instalación congelada y CI antes de desplegar es obligatorio.
 - Pendiente: validar OAuth real (incluido cierre y cambio entre pestañas), artículos reales (ES/EN, imágenes y embeds), detalles del portafolio y contraste de consumo/rendimiento en Preview. No afirmar mejora de Core Web Vitals hasta completar 6.1 y 6.4.
+
+## 6.4 y 6.5 — Validación controlada y prevención de regresiones (23/12/2026)
+
+### 6.4 — Estado de Vercel
+
+El commit local `8f52ede` contiene las optimizaciones de 6.2/6.3. La consulta de despliegues de Vercel del 23/12 todavía devolvió como último despliegue READY de `preview` el commit anterior `b8b2e1d` ([despliegue](https://vercel.com/diego-aranedas-projects/diegodev/8vcioX8ozGmcwLZHMb9yLNqHDdX9)). La consulta de observabilidad filtrada por ese despliegue para 22/12 17:00–23/12 00:00 (Chile continental) devolvió 1 solicitud y 2.474 bytes de transferencia, sin filas de invocaciones/duración. No representa el tráfico completo del proyecto ni permite comparar costes o diagnosticar rendimiento de la nueva versión. No se cambió infraestructura ni se realizó tráfico de prueba en producción.
+
+Después de publicar `preview`, identificar el SHA exacto y comprobar READY. Probar OAuth real, blog ES/EN, detalle y errores, tarjetas/modales de portafolio; observar las métricas filtradas por despliegue durante un período comparable y con volumen suficiente. Repetir el seguimiento de Neon después de la primera ejecución programada de precios (28/12, etapa 4). No afirmar ahorro de Vercel/Neon ni mejora de CWV reales todavía. La medición de referencia de producción (6.1) sigue postergada.
+
+### 6.5 — Implementación
+
+`pnpm run test:performance` ejecuta un conjunto separado de Playwright con el build real de Next.js y el servidor de fixtures de E2E. El navegador bloquea solicitudes externas y solo utiliza datos sintéticos. Se analizan Inicio, Portafolio, Blog, un artículo simulado y CV, en escritorio y móvil emulado: tres navegaciones con contextos nuevos por combinación (30 muestras), un worker, sin retries, CPU 4x para móvil, sin limitación de red. Se observa durante 2,5 segundos después de cargar/verificar la página. Los enlaces especulativos a rutas estáticas pueden afectar el total de transferencia. Las imágenes externas y la latencia real de Neon, CDN y usuarios no se incluyen; el artículo fixture no tiene portada externa. No es Lighthouse ni una certificación de campo.
+
+El informe agrega la mediana de TTFB, FCP, LCP observado, CLS observado durante la ventana, exceso de 50 ms de tareas largas (no es TBT de Lighthouse ni INP), bytes de transferencia de mismo origen, bytes codificados de JS, solicitudes de mismo origen, lecturas de sesión y solicitudes de detalle desde el cliente. Métricas no disponibles y muestras incompletas generan avisos; no se reemplazan por cero.
+
+Presupuestos iniciales (informativos, no bloquear PR por ruido de laboratorio):
+
+| Métrica | Escritorio | Móvil |
+| --- | ---: | ---: |
+| TTFB | 1000 ms | 1000 ms |
+| FCP | 1500 ms | 2500 ms |
+| LCP observado | 2500 ms | 3500 ms |
+| CLS observado | 0,1 | 0,1 |
+| Bloqueo tareas largas | 200 ms | 400 ms |
+| Transferencia | 1536 KiB | 1536 KiB |
+| JS codificado | 512 KiB | 512 KiB |
+| Solicitudes de mismo origen | 100 | 100 |
+| Lecturas de sesión | 1 | 1 |
+| Lecturas duplicadas de artículo | 0 (detalle) | 0 (detalle) |
+
+Se mantienen todas las validaciones obligatorias previas. CI prueba la lógica de presupuestos y ejecuta el laboratorio como paso informativo (máximo 8 min); publica avisos, resumen en GitHub y artefacto `performance-lab` con `report.json` y `summary.md` durante 14 días. El reporte no guarda URLs de recursos, cuerpos HTTP, cookies, tokens ni datos de usuarios. Se conserva evidencia parcial si el runner no termina. Los archivos locales están excluidos de Git.
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+pnpm run build:next
+pnpm run test:e2e
+pnpm run test:performance:unit
+pnpm run test:performance
+```
+
+Conservar los informes completos de CI como referencia. Para comparar dos ejecuciones bajo la misma metodología, plataforma y versión de Node:
+
+```powershell
+pnpm run performance:compare ruta/al/baseline.json ruta/al/candidate.json
+```
+
+La comparación avisa aumentos superiores al 20 % que además superan un umbral absoluto por métrica (en código), y métricas/muestras ausentes. No bloquea por regresiones informativas. No comparar resultados de Windows con Ubuntu ni con Lighthouse/PageSpeed. Revisar 3–5 ejecuciones comparables de CI antes de ajustar o convertir los presupuestos en checks obligatorios. La versión del navegador debe ser comparable también.
+
+### Primera ejecución local del laboratorio
+
+Se construyó con Next.js 16.5.3, Neon JS 0.10.3 y Playwright 1.66.1 instalados. El wrapper pnpm del entorno del agente seguía fallando con `unable to open database file`; se ejecutaron los mismos runners locales de Node, sin instalar dependencias ni alterar el lockfile. 53/53 pruebas de Node aprobadas, compilación y TypeScript del build correctos. Las 30 navegaciones de laboratorio se marcaron exitosas en dos ejecuciones, aunque el runner Windows quedó detenido en teardown. La segunda preservó incrementalmente 30/30 mediciones numéricas; el estado del informe es `running`, no se afirma un exit code exitoso. El CI debe confirmar el cierre normal del laboratorio.
+
+| Página | LCP escritorio (ms) | LCP móvil (ms) | JS codificado (KiB, aprox.) | Avisos |
+| --- | ---: | ---: | ---: | --- |
+| Inicio | 120 | 276 | 197 | Ninguno |
+| Portafolio | 80 | 264 | 195 | Ninguno |
+| Blog | 92 | 224 | 194 | Ninguno |
+| Artículo simulado | 188 | 820 | 208 | CLS escritorio 0,102; móvil 0,177 |
+| CV | 84 | 268 | 195 | Ninguno |
+
+Todas las medianas registraron una lectura de sesión y cero lecturas duplicadas de detalle del artículo. El aviso de CLS requiere inspeccionar un artículo real en Preview, en especial el reemplazo del esqueleto por HTML saneado y las dimensiones de imágenes del contenido. Son hipótesis, no causas comprobadas; el fixture contiene una imagen sin dimensiones, no una portada real. No se modificó el render para maquillar el resultado ni se elevó el umbral de CLS. Los tiempos son del servidor local con mocks y sin throttling de red: no se deben comparar directamente con los Lighthouse previos ni atribuirlos a un ahorro de producción.
+
+También se repitieron las 19 pruebas E2E funcionales con ese build: todas se marcaron exitosas. Se volvió a interrumpir el runner durante el cierre en este entorno, por lo que queda por verificar el exit code normal en CI.
