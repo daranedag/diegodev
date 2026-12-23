@@ -1,7 +1,7 @@
 // Loaded exclusively by Playwright's separate local Next.js process. Never
 // import this module from application code or enable it on a deployment.
 import { randomBytes } from 'node:crypto';
-import { article, articleSlug, authCookie, origin, sessionFixture, testToken } from './data.mjs';
+import { publishedArticles, authCookie, origin, sessionFixture, testToken } from './data.mjs';
 
 if (process.env.DIEGUI_E2E_SERVER !== '1' || process.env.PLAYWRIGHT_TEST !== '1' || process.env.VERCEL_ENV === 'production') throw new Error('E2E upstream fixture may only run in the Playwright server');
 
@@ -24,8 +24,8 @@ globalThis.fetch = async (input, init) => {
         if (url.searchParams.get('status') !== 'eq.published') return Response.json({ error: 'Published filter required' }, { status: 400 });
         const slug = url.searchParams.get('slug');
         const lang = url.searchParams.get('blog_post_translations.language_code') === 'eq.en' ? 'en' : 'es';
-        const posts = slug && slug !== `eq.${articleSlug}` ? [] : [article(lang, url.searchParams.get('select')?.includes('content'))];
-        return Response.json(posts, { headers: { 'content-range': posts.length ? '0-0/1' : '*/0' } });
+        const posts = publishedArticles(lang, url.searchParams.get('select')?.includes('content'), slug?.slice(3));
+        return Response.json(posts, { headers: { 'content-range': posts.length ? `0-${posts.length - 1}/${posts.length}` : '*/0' } });
     }
     // No passthrough, even for an unexpected test request or a write operation.
     throw new Error('E2E server blocked unmocked outbound fetch');

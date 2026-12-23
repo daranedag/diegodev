@@ -1,4 +1,4 @@
-import { analysisFixture, article, articleSlug, authCookie, origin, sessionFixture, testToken, user } from './data.mjs';
+import { analysisFixture, publishedArticles, authCookie, origin, sessionFixture, testToken, user } from './data.mjs';
 
 export async function mockBrowser(context, { authenticated = false, analysisError = false } = {}) {
     let signedIn = authenticated;
@@ -24,9 +24,10 @@ export async function mockBrowser(context, { authenticated = false, analysisErro
             const filter = field => descriptor.filters?.find(item => item.field === field)?.value;
             const lang = filter('blog_post_translations.language_code') === 'en' ? 'en' : 'es';
             const slug = filter('slug');
-            if (descriptor.single) return slug === articleSlug ? response(route, article(lang, true)) : json(route, { error: { message: 'Not found' } }, 404);
+            const posts = publishedArticles(lang, Boolean(descriptor.select?.includes('content')), slug);
+            if (descriptor.single) return posts.length === 1 ? response(route, posts[0]) : json(route, { error: { message: 'Not found' } }, 404);
             if (filter('id')) return response(route, []);
-            return response(route, [article(lang)], 1);
+            return response(route, posts, posts.length);
         }
         if (url.pathname === '/api/data/ensure_app_user' && signedIn) return response(route, user);
         if (url.pathname === '/api/data/mtg_analysis_runs' && signedIn) {

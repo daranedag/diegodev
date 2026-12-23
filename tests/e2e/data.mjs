@@ -9,6 +9,8 @@ export function sessionFixture() {
 }
 
 export const articleSlug = 'articulo-e2e';
+export const spanishOnlySlug = 'solo-es-e2e';
+export const englishOnlySlug = 'only-en-e2e';
 export function article(language = 'es', withContent = false) {
     const english = language === 'en';
     return {
@@ -16,6 +18,15 @@ export function article(language = 'es', withContent = false) {
         cover_image_url: null, reading_time_minutes: 3, views_count: 10, blog_post_tags: [],
         blog_post_translations: [{ title: english ? 'E2E test article' : 'Artículo de prueba E2E', excerpt: english ? 'A deterministic sample' : 'Un contenido de prueba reproducible', meta_description: 'Fixture E2E', ...(withContent ? { content: `<p>${english ? 'Full test content.' : 'Contenido íntegro de prueba.'}</p><img src="/favicon.png" onerror="window.__e2eXss = true"><script>window.__e2eXss = true</script><iframe src="https://example.invalid/embed"></iframe>` } : {}) }],
     };
+}
+
+export function publishedArticles(language, withContent, slug) {
+    const shared = article(language, withContent);
+    const single = article(language, withContent);
+    single.id = language === 'en' ? '00000000-0000-4000-8000-000000000004' : '00000000-0000-4000-8000-000000000003';
+    single.slug = language === 'en' ? englishOnlySlug : spanishOnlySlug;
+    single.blog_post_translations[0].title = language === 'en' ? 'English-only article' : 'Artículo solo en español';
+    return [shared, single].filter(post => !slug || post.slug === slug);
 }
 
 export function analysisFixture(payload) {

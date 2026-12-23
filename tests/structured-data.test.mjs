@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { publicPageGraph, articleGraph, serializeJsonLd, PERSON_ID, WEBSITE_ID } from '../src/lib/structured-data.mjs';
 import { PUBLIC_PAGES, PRIVATE_PATHS, SITE_ORIGIN } from '../src/lib/site-policy.mjs';
+import { localizedPath, languageAlternates, languageSwitchPath, EN_PUBLIC_PAGES } from '../src/lib/site-policy.mjs';
+import { localizedSitemap } from '../src/lib/localized-sitemap.mjs';
+import { blogTranslationOperation, matchingArticleSeed } from '../src/lib/blog-list.mjs';
+import { validateOperation } from '../src/server/data-policy.mjs';
 
 const nodes = data => data['@graph'];
 const find = (data, type) => nodes(data).find(node => node['@type'] === type);
@@ -79,4 +83,49 @@ test('hostile dynamic values cannot escape the JSON-LD script element', () => {
     assert.equal(document.querySelectorAll('script').length, 1);
     assert.equal(document.querySelectorAll('img').length, 0);
     assert.equal(find(JSON.parse(document.querySelector('script').textContent), 'BlogPosting').headline, hostile.trim());
+});
+
+test('localized paths preserve Spanish URLs, query and fragment and never translate private/legal/assets', () => {
+    assert.deepEqual(Object.keys(EN_PUBLIC_PAGES), Object.keys(PUBLIC_PAGES));
+    assert.equal(localizedPath('/', 'en'), '/en');
+    assert.equal(localizedPath('/en', 'es'), '/');
+    assert.equal(localizedPath('/blog/test?foo=1#section', 'en'), '/en/blog/test?foo=1#section');
+    assert.equal(localizedPath('/en/blog/test', 'es'), '/blog/test');
+    for (const path of ['/mtg', '/kanban', '/api/auth/sign-in/social', '/privacidad', '/social-card.png', '//example.com']) assert.equal(localizedPath(path, 'en'), path);
+    assert.equal(languageSwitchPath('/blog/test', 'en', false), '/en/blog');
+    assert.equal(languageSwitchPath('/en/blog/test', 'es', false), '/blog');
+    assert.equal(languageAlternates('/blog/test', ['en']), undefined);
+    assert.deepEqual(languageAlternates('/bio'), { es: SITE_ORIGIN + '/bio', en: SITE_ORIGIN + '/en/bio', 'x-default': SITE_ORIGIN + '/bio' });
+});
+
+test('sitemap alternates are reciprocal for true translations and single-language articles remain independent', () => {
+    const entries = localizedSitemap({ es: [post(), post({ slug: 'solo-es' }), post({ slug: 'invalid', blog_post_translations: [{ title: ' ' }] })], en: [post(), post({ slug: 'only-en' })] });
+    assert.equal(entries.length, Object.keys(PUBLIC_PAGES).length * 2 + 4);
+    for (const entry of entries) {
+        if (!entry.alternates) continue;
+        const { es, en } = entry.alternates.languages;
+        assert.deepEqual(entries.find(item => item.url === es).alternates, entries.find(item => item.url === en).alternates);
+    }
+    assert.equal(entries.find(item => item.url === SITE_ORIGIN + '/blog/solo-es').alternates, undefined);
+    assert.equal(entries.find(item => item.url === SITE_ORIGIN + '/en/blog/only-en').alternates, undefined);
+    assert.ok(!entries.some(item => /en\/blog\/solo-es|\/blog\/invalid/.test(item.url)));
+});
+
+test('English SSR graphs keep identity IDs but localize page URLs, article and author links', () => {
+    const profile = publicPageGraph('/bio', { language: 'en' });
+    assert.equal(find(profile, 'ProfilePage').url, SITE_ORIGIN + '/en/bio');
+    assert.equal(find(profile, 'ProfilePage').inLanguage, 'en');
+    assert.equal(find(profile, 'Person')['@id'], PERSON_ID);
+    const article = find(articleGraph('test', post(), 'en'), 'BlogPosting');
+    assert.equal(article.url, SITE_ORIGIN + '/en/blog/test');
+    assert.equal(article.author['@id'], PERSON_ID);
+    assert.equal(article.author.url, SITE_ORIGIN + '/en/bio');
+    assert.equal(article.inLanguage, 'en');
+    const seed = { ...post(), language: 'en' };
+    assert.equal(matchingArticleSeed(seed, 'test', 'en', 0), seed);
+    assert.equal(matchingArticleSeed(seed, 'test', 'es', 0), null);
+    const lookup = validateOperation('blog_posts', blogTranslationOperation('test', 'en'));
+    assert.equal(lookup.params.get('status'), 'eq.published');
+    assert.equal(lookup.params.get('blog_post_translations.language_code'), 'eq.en');
+    assert.ok(!lookup.params.get('select').includes('content'));
 });

@@ -6,7 +6,7 @@ import { SunIcon, MoonIcon, PlusIcon, CheckIcon } from '@heroicons/react/24/outl
 import { Badge, Button, Card, ConfirmDialog, Dialog, IconButton, LoadingState, Notice, SelectField, Skeleton, TextareaField, TextField, Toast } from '@/components/ui';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import { usePageTheme } from '../providers';
+import { usePageTheme } from '@/app/providers';
 
 const colors = [
     ['canvas', 'Fondo / Canvas', 'rgb(var(--ds-canvas))'],

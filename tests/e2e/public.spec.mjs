@@ -22,11 +22,38 @@ test('language and theme persist on reload', async ({ page }) => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'es');
     await page.getByRole('button', { name: es.header.themeToggle.replace('{{mode}}', es.header.dark) }).click();
     await expect(page.locator('html')).toHaveClass(/\bdark\b/);
-    await page.getByRole('button', { name: es.header.languageToggle }).click();
+    await page.getByRole('link', { name: es.header.languageToggle }).click();
+    await expect(page).toHaveURL('/en');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('header a[href="/en/portfolio"]').first()).toHaveAttribute('href', '/en/portfolio');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+});
+
+test('English URL has localized SSR, canonical and reciprocal language links', async ({ browser }) => {
+    test.setTimeout(90_000);
+    const context = await browser.newContext({ baseURL: 'http://localhost:4317', javaScriptEnabled: false, locale: 'es-CL' });
+    try {
+        await mockBrowser(context);
+        const page = await context.newPage();
+        const base = 'https://www.diegui.dev';
+        for (const path of ['/en', '/en/bio', '/en/cv', '/en/portfolio', '/en/blog', '/en/games/wordle', '/en/games/arrow-cube', '/en/games/cryptogram', '/en/games/tantrix']) {
+            expect((await page.goto(path)).status()).toBe(200);
+            await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+            await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', base + path);
+            const spanishAlternate = await page.locator('link[rel="alternate"][hreflang="es"]').getAttribute('href');
+            expect(new URL(spanishAlternate).href).toBe(base + (path.slice(3) || '/'));
+            await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute('href', base + path);
+            const graph = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())['@graph'];
+            expect(graph).toContainEqual(expect.objectContaining({ '@id': `${base}${path}#webpage`, inLanguage: 'en' }));
+            await expect(page.locator('main')).toBeVisible();
+        }
+        expect((await page.goto('/en/mtg')).status()).toBe(404);
+        expect((await page.goto('/en/privacidad')).status()).toBe(404);
+    } finally { await context.close(); }
 });
 
 test('public route smoke: biography, portfolio, CV and games', async ({ page }) => {
@@ -53,6 +80,8 @@ test('legal pages, robots and health remain accessible', async ({ request }) => 
     }
     const robots = await request.get('/robots.txt');
     expect(await robots.text()).toContain('Disallow: /');
+    const sitemap = await request.get('/sitemap.xml');
+    expect(await sitemap.text()).not.toContain('<loc>');
     const health = await request.get('/api/health');
     expect(await health.json()).toMatchObject({ status: 'ok', service: 'diegodev-bff' });
 });

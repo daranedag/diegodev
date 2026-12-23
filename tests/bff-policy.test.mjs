@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateOperation as validate } from '../src/server/data-policy.mjs';
-import { PREVIEW_ORIGIN, PRODUCTION_ALIAS, PUBLIC_PAGES, SITE_ORIGIN, previewPageRedirects, productionPageRedirects, safeHttpUrl, validateSocialSignIn } from '../src/lib/site-policy.mjs';
+import { PREVIEW_ORIGIN, PRODUCTION_ALIAS, PUBLIC_PAGES, EN_ROUTE_SOURCES, SITE_ORIGIN, previewPageRedirects, productionPageRedirects, safeHttpUrl, validateSocialSignIn } from '../src/lib/site-policy.mjs';
 import { validateNeonEnvironment } from '../src/server/neon-environment.mjs';
 import { BLOG_PAGE_SIZE, initialBlogOperation, matchingBlogSeed, blogArticleOperation, matchingArticleSeed } from '../src/lib/blog-list.mjs';
 import { ENFORCED_CSP, REPORT_ONLY_CSP, securityHeaders, isJsonContentType } from '../src/lib/security-policy.mjs';
@@ -192,7 +192,7 @@ test('unique Vercel Preview hosts redirect pages to the trusted branch alias onl
 const id = '12345678-1234-1234-1234-123456789abc';
 test('production alias redirects only public pages and discovery endpoints to the canonical origin', () => {
     const env = { VERCEL: '1', VERCEL_ENV: 'production', NEON_BRANCH: 'production', SITE_INDEXABLE: 'true' };
-    const sources = [...Object.keys(PUBLIC_PAGES), '/blog/:slug', '/privacidad', '/condiciones-del-servicio', '/eliminacion-de-datos', '/robots.txt', '/sitemap.xml'];
+    const sources = [...Object.keys(PUBLIC_PAGES), '/blog/:slug', ...EN_ROUTE_SOURCES, '/privacidad', '/condiciones-del-servicio', '/eliminacion-de-datos', '/robots.txt', '/sitemap.xml'];
     const redirects = productionPageRedirects(env);
     assert.deepEqual(redirects.map(rule => rule.source), sources);
     for (const rule of redirects) {

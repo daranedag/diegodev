@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mockBrowser } from './browser-fixtures.mjs';
-import { articleSlug, origin } from './data.mjs';
+import { articleSlug, spanishOnlySlug, englishOnlySlug, origin } from './data.mjs';
 
 test('blog renders fixture, opens article, sanitizes HTML and switches translation', async ({ page, context, request }) => {
     await mockBrowser(context);
@@ -20,11 +20,12 @@ test('blog renders fixture, opens article, sanitizes HTML and switches translati
     await expect(page.locator('.blog-content script, .blog-content iframe, .blog-content [onerror]')).toHaveCount(0);
     expect(await page.evaluate(() => globalThis.__e2eXss)).toBeUndefined();
     expect(articleRequests).toHaveLength(0);
-    await page.getByRole('button', { name: 'Cambiar idioma' }).click();
+    await page.getByRole('link', { name: 'Cambiar idioma' }).click();
+    await expect(page).toHaveURL(`/en/blog/${articleSlug}`);
     await expect(page.getByRole('heading', { name: 'E2E test article' })).toBeVisible();
     await expect(page.getByText('Full test content.')).toBeVisible();
     await expect(page.locator('.blog-content script, .blog-content iframe, .blog-content [onerror]')).toHaveCount(0);
-    expect(articleRequests).toHaveLength(1);
+    expect(articleRequests).toHaveLength(0);
 });
 
 test('article body and SEO metadata are visible without JavaScript', async ({ browser, request }) => {
@@ -62,4 +63,36 @@ test('missing article is distinguished from a valid article', async ({ page, con
     const response = await page.goto('/blog/e2e-missing-article');
     expect(response.status()).toBe(404);
     await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
+});
+
+test('English article is server-rendered with reciprocal alternate and true language availability', async ({ browser }) => {
+    test.setTimeout(60_000);
+    const context = await browser.newContext({ baseURL: origin, javaScriptEnabled: false, locale: 'es-CL' });
+    try {
+        await mockBrowser(context);
+        const page = await context.newPage();
+        const base = 'https://www.diegui.dev';
+        expect((await page.goto(`/en/blog/${articleSlug}`)).status()).toBe(200);
+        await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+        await expect(page.locator('article h1')).toHaveText('E2E test article');
+        await expect(page.locator('article .blog-content')).toContainText('Full test content.');
+        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${base}/en/blog/${articleSlug}`);
+        await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', `${base}/en/social-card.png`);
+        const card = await context.request.get('/en/social-card.png');
+        expect(card.ok()).toBeTruthy();
+        expect(card.headers()['content-type']).toContain('image/png');
+        const png = await card.body();
+        expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+        for (const [lang, path] of [['es', `/blog/${articleSlug}`], ['en', `/en/blog/${articleSlug}`], ['x-default', `/blog/${articleSlug}`]]) await expect(page.locator(`link[rel="alternate"][hreflang="${lang}"]`)).toHaveAttribute('href', base + path);
+        const graph = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())['@graph'];
+        expect(graph.find(node => node['@type'] === 'BlogPosting')).toMatchObject({ inLanguage: 'en', url: `${base}/en/blog/${articleSlug}`, author: { url: `${base}/en/bio` } });
+        await expect(page.locator('article a[href="/en/bio"]')).toBeVisible();
+        expect((await page.goto(`/blog/${spanishOnlySlug}`)).status()).toBe(200);
+        await expect(page.locator('link[hreflang]')).toHaveCount(0);
+        await expect(page.getByRole('link', { name: 'Cambiar idioma' })).toHaveAttribute('href', '/en/blog');
+        expect((await page.goto(`/en/blog/${spanishOnlySlug}`)).status()).toBe(404);
+        expect((await page.goto(`/en/blog/${englishOnlySlug}`)).status()).toBe(200);
+        await expect(page.locator('link[hreflang]')).toHaveCount(0);
+        expect((await page.goto(`/blog/${englishOnlySlug}`)).status()).toBe(404);
+    } finally { await context.close(); }
 });

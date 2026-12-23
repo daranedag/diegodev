@@ -12,6 +12,7 @@ import LogoDark from '../../assets/img/logoNegro-ui.webp';
 import AuthButton from './Auth/AuthButton';
 import { useAuth } from '../context/AuthContext';
 import { IconButton } from './ui';
+import { isPrivatePage, languageSwitchPath, unlocalizedPath } from '../lib/site-policy.mjs';
 
 const publicLinks = [
     { label: 'header.home', to: '/' },
@@ -34,7 +35,7 @@ const privateLinks = [
     { label: 'mtg.navLink', to: '/mtg', Icon: SparklesIcon },
 ];
 
-const isCurrent = (pathname, to) => pathname === to || (to !== '/' && pathname.startsWith(to + '/'));
+const isCurrent = (pathname, to) => unlocalizedPath(pathname) === to || (to !== '/' && unlocalizedPath(pathname).startsWith(to + '/'));
 const navClass = active => `inline-flex min-h-[44px] items-center gap-1.5 rounded-ds-md px-3 py-2 text-sm font-medium transition-colors ${active ? 'bg-brand-soft text-brand' : 'text-muted hover:bg-subtle hover:text-ink'}`;
 
 function NavItems({ links, pathname, onSelect, mobile = false }) {
@@ -84,10 +85,10 @@ function DesktopDisclosure({ id, label, links, pathname, open, setOpen }) {
     );
 }
 
-const Header = ({ isDark, toggleTheme }) => {
+const Header = ({ isDark, toggleTheme, alternateAvailable = true }) => {
     const { t, i18n } = useTranslation();
     const { user } = useAuth();
-    const { pathname } = useLocation();
+    const { pathname, localizedRouting } = useLocation();
     const [mobileOpen, setMobileOpen] = useState(false);
     const [mobileGames, setMobileGames] = useState(false);
     const [openDropdown, setOpenDropdown] = useState(null);
@@ -142,9 +143,15 @@ const Header = ({ isDark, toggleTheme }) => {
 
                     <div className="flex shrink-0 items-center gap-2">
                         <div className="hidden xl:block"><AuthButton /></div>
-                        <button type="button" onClick={toggleLanguage} aria-label={t('header.languageToggle')} className="ds-button ds-button--ghost ds-button--icon">
-                            <span className="text-sm font-semibold">{english ? 'ES' : 'EN'}</span>
-                        </button>
+                        {localizedRouting && !isPrivatePage(pathname) ? (
+                            <a href={languageSwitchPath(pathname, english ? 'es' : 'en', alternateAvailable)} hrefLang={english ? 'es' : 'en'} aria-label={t('header.languageToggle')} className="ds-button ds-button--ghost ds-button--icon">
+                                <span className="text-sm font-semibold">{english ? 'ES' : 'EN'}</span>
+                            </a>
+                        ) : (
+                            <button type="button" onClick={toggleLanguage} aria-label={t('header.languageToggle')} className="ds-button ds-button--ghost ds-button--icon">
+                                <span className="text-sm font-semibold">{english ? 'ES' : 'EN'}</span>
+                            </button>
+                        )}
                         <IconButton label={t('header.themeToggle', { mode: isDark ? t('header.light') : t('header.dark') })} onClick={toggleTheme}>
                             {isDark ? <SunIcon className="h-5 w-5" aria-hidden="true" /> : <MoonIcon className="h-5 w-5" aria-hidden="true" />}
                         </IconButton>
@@ -178,6 +185,6 @@ const Header = ({ isDark, toggleTheme }) => {
     );
 };
 
-Header.propTypes = { isDark: PropTypes.bool.isRequired, toggleTheme: PropTypes.func.isRequired };
+Header.propTypes = { isDark: PropTypes.bool.isRequired, toggleTheme: PropTypes.func.isRequired, alternateAvailable: PropTypes.bool };
 
 export default Header;

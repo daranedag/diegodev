@@ -10,8 +10,16 @@ export function blogArticleOperation(slug, language = 'es') {
     };
 }
 
+export function blogTranslationOperation(slug, language = 'es') {
+    return { ...blogArticleOperation(slug, language), select: 'id,slug,cover_image_url,published_at,views_count,reading_time_minutes,blog_post_translations!inner(title,excerpt)' };
+}
+
+export function hasBlogTranslation(post, slug) {
+    return post?.slug === slug && typeof post?.blog_post_translations?.[0]?.title === 'string' && !!post.blog_post_translations[0].title.trim();
+}
+
 export function matchingArticleSeed(initial, slug, language, reload) {
-    return normalizeBlogLanguage(language) === 'es' && reload === 0 && initial?.slug === slug && typeof initial.blog_post_translations?.[0]?.content === 'string'
+    return normalizeBlogLanguage(language) === (initial?.language ?? 'es') && reload === 0 && initial?.slug === slug && typeof initial.blog_post_translations?.[0]?.content === 'string'
         ? initial : null;
 }
 
