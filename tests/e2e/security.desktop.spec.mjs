@@ -20,7 +20,16 @@ test('real BFF rejects cross-origin operations and anonymous analysis', async ({
 
 test('Google sign-in button sends same-origin callback, without contacting Google', async ({ page, context }) => {
     await mockBrowser(context);
+    let sessionReads = 0;
+    page.on('request', req => { if (req.url().endsWith('/api/auth/get-session')) sessionReads += 1; });
     await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Iniciar sesión' })).toBeVisible();
+    expect(sessionReads).toBe(1);
+    await page.evaluate(async () => {
+        for (let i = 0; i < 5; i += 1) window.dispatchEvent(new Event('focus'));
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    expect(sessionReads).toBe(1);
     const requestPromise = page.waitForRequest(req => req.url().endsWith('/api/auth/sign-in/social') && req.method() === 'POST');
     await page.getByRole('button', { name: 'Iniciar sesión' }).click();
     const payload = (await requestPromise).postDataJSON();

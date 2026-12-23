@@ -1,5 +1,6 @@
 // Fixed application resources, projections, filters and writable fields.
 import { safeHttpUrl } from '../lib/site-policy.mjs';
+import { BLOG_ARTICLE_SELECT } from '../lib/blog-list.mjs';
 const list = s => s.split(',');
 const specs = {
     blog_posts: { read: true, fields: [], filters: ['id','slug','status','blog_post_translations.language_code','blog_post_tags.blog_tags.slug'], order: ['published_at'] },
@@ -92,7 +93,12 @@ export function validateOperation(resource, body) {
         if (!seen.has('blog_post_translations.language_code')) fail();
     }
     let projection = typeof body.select === 'string' ? body.select.replace(/\s+/g,'') : '';
-    if (resource === 'blog_posts') { if (!blogSelects.includes(projection)) fail(); }
+    if (resource === 'blog_posts') {
+        // Full article with tags is allowed only for one explicitly selected slug.
+        if (projection === BLOG_ARTICLE_SELECT) {
+            if (!seen.has('slug') || body.single !== 'single') fail();
+        } else if (!blogSelects.includes(projection)) fail();
+    }
     else {
         if (!projection || projection === '*') projection = spec.fields.join(',');
         const simple = projection.replace(/,mtg_user_decks\(name\)$/, '');

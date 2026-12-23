@@ -6,6 +6,7 @@ import { neonConfig } from './neon-config';
 let instance: ReturnType<typeof createNeonAuth> | undefined;
 let keys: ReturnType<typeof createRemoteJWKSet> | undefined;
 let anon: { token: string; expiresAt: number } | undefined;
+let pendingAnon: Promise<string> | undefined;
 
 export function getAuth() {
     const { authUrl, cookieSecret } = neonConfig();
@@ -14,6 +15,12 @@ export function getAuth() {
 
 export async function anonymousToken() {
     if (anon && anon.expiresAt > Date.now()) return anon.token;
+    // Multiple public queries on a cold instance share one anonymous token
+    // request. Never share or cache authenticated users' tokens here.
+    return pendingAnon ??= fetchAnonymousToken().finally(() => { pendingAnon = undefined; });
+}
+
+async function fetchAnonymousToken() {
     const { authUrl } = neonConfig();
     const client = createAuthClient(authUrl) as unknown as { getAnonymousToken(): Promise<{ data?: { token: string }; error?: unknown }> };
     const { data, error } = await client.getAnonymousToken();

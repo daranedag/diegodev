@@ -10,6 +10,7 @@ import Footer from '../components/Footer';
 import BlogService from '../services/BlogService';
 import PropTypes from 'prop-types';
 import { Button, LoadingState, Skeleton, Notice } from '../components/ui';
+import { matchingArticleSeed, normalizeBlogLanguage } from '../lib/blog-list.mjs';
 
 const ALLOWED_IFRAME_HOSTS = new Set([
     'www.youtube.com',
@@ -18,11 +19,11 @@ const ALLOWED_IFRAME_HOSTS = new Set([
 ]);
 
 function sanitizeBlogContent(content) {
-    const sanitized = DOMPurify.sanitize(content || '', {
+    const documentFragment = DOMPurify.sanitize(content || '', {
         ADD_TAGS: ['iframe'],
         ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'scrolling'],
+        RETURN_DOM_FRAGMENT: true,
     });
-    const documentFragment = new DOMParser().parseFromString(sanitized, 'text/html');
     documentFragment.querySelectorAll('iframe').forEach((iframe) => {
         try {
             const source = new URL(iframe.getAttribute('src') || '', window.location.origin);
@@ -38,13 +39,34 @@ function sanitizeBlogContent(content) {
             iframe.remove();
         }
     });
-    return documentFragment.body.innerHTML;
+    // Avoid eagerly downloading every image in long articles. Leave the first
+    // content image eligible for early loading in articles without a cover.
+    documentFragment.querySelectorAll('img').forEach((img, index) => {
+        img.setAttribute('decoding', 'async');
+        if (index > 0) img.setAttribute('loading', 'lazy');
+    });
+    const container = document.createElement('div');
+    container.append(documentFragment);
+    return container.innerHTML;
+}
+
+// The RSC seed contains public but untrusted HTML. Never insert it into the
+// document on the server or before the browser sanitizer has run.
+function BlogContent({ content }) {
+    const { t } = useTranslation();
+    const [sanitized, setSanitized] = useState(null);
+    useEffect(() => {
+        setSanitized({ content, html: sanitizeBlogContent(content) });
+    }, [content]);
+    if (sanitized?.content !== content || !sanitized) return <LoadingState label={t('blog.loading')}><div className="mx-auto mt-8 max-w-3xl space-y-4"><Skeleton className="h-5 w-full" /><Skeleton className="h-5 w-4/5" /><Skeleton className="h-5 w-full" /></div></LoadingState>;
+    return <div className="blog-content mx-auto mt-8 max-w-3xl" dangerouslySetInnerHTML={{ __html: sanitized.html }} />;
 }
 
 /** @param {{isDark: boolean, toggleTheme: () => void, initialBlogPost?: Record<string, unknown> | null}} props */
 const BlogPost = ({ isDark, toggleTheme, initialBlogPost = null }) => {
     const { slug } = useParams();
     const { t, i18n } = useTranslation();
+    const language = normalizeBlogLanguage(i18n.language);
     const [post, setPost] = useState(initialBlogPost);
     const [loading, setLoading] = useState(!initialBlogPost);
     const [error, setError] = useState(false);
@@ -53,18 +75,20 @@ const BlogPost = ({ isDark, toggleTheme, initialBlogPost = null }) => {
 
     useEffect(() => {
         let cancelled = false;
-        const initial = i18n.language.startsWith('es') && initialBlogPost?.slug === slug ? initialBlogPost : null;
+        const initial = matchingArticleSeed(initialBlogPost, slug, language, reload);
         setLoading(!initial);
         setError(false);
         setPost(initial);
         setRelatedPosts([]);
         if (!slug) { setLoading(false); return; }
-        BlogService.getPostBySlug(slug, i18n.language)
+        // Metadata and the article share one SSR query. Reuse that full article
+        // during hydration; translations and explicit retries still fetch fresh.
+        (initial ? Promise.resolve(initial) : BlogService.getPostBySlug(slug, language))
             .then(data => {
                 if (cancelled) return;
                 setPost(data);
                 setLoading(false);
-                if (data) BlogService.getRelatedPosts(data.id, i18n.language)
+                if (data) BlogService.getRelatedPosts(data.id, language)
                     .then(related => { if (!cancelled) setRelatedPosts(related); })
                     .catch(err => console.warn('Error fetching related posts:', err));
             })
@@ -72,7 +96,7 @@ const BlogPost = ({ isDark, toggleTheme, initialBlogPost = null }) => {
                 if (!cancelled) { console.error('Error fetching post:', err); setError(true); setLoading(false); }
             });
         return () => { cancelled = true; };
-    }, [slug, i18n.language, reload, initialBlogPost]);
+    }, [slug, language, reload, initialBlogPost]);
 
     const translation = post?.blog_post_translations?.[0];
     return (
@@ -94,7 +118,7 @@ const BlogPost = ({ isDark, toggleTheme, initialBlogPost = null }) => {
                             {post.cover_image_url && <div className="my-8 aspect-video overflow-hidden rounded-ds-xl border border-line bg-subtle"><BlogCover source={post.cover_image_url} detail priority /></div>}
                             {translation.content === undefined
                                 ? <LoadingState label={t('blog.loading')}><div className="mx-auto mt-8 max-w-3xl space-y-4"><Skeleton className="h-5 w-full" /><Skeleton className="h-5 w-4/5" /><Skeleton className="h-5 w-full" /></div></LoadingState>
-                                : <div className="blog-content mx-auto mt-8 max-w-3xl" dangerouslySetInnerHTML={{ __html: sanitizeBlogContent(translation.content) }} />}
+                                : <BlogContent content={translation.content} />}
                         </article>
                         {relatedPosts.length > 0 && <section className="mt-16 border-t border-line pt-8" aria-labelledby="related-title">
                             <h2 id="related-title" className="mb-6 font-heading text-2xl font-semibold text-ink">{t('blog.relatedPosts')}</h2>

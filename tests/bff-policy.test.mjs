@@ -3,11 +3,41 @@ import assert from 'node:assert/strict';
 import { validateOperation as validate } from '../src/server/data-policy.mjs';
 import { PREVIEW_ORIGIN, previewPageRedirects, safeHttpUrl, validateSocialSignIn } from '../src/lib/site-policy.mjs';
 import { validateNeonEnvironment } from '../src/server/neon-environment.mjs';
-import { BLOG_PAGE_SIZE, initialBlogOperation, matchingBlogSeed } from '../src/lib/blog-list.mjs';
+import { BLOG_PAGE_SIZE, initialBlogOperation, matchingBlogSeed, blogArticleOperation, matchingArticleSeed } from '../src/lib/blog-list.mjs';
 import { ENFORCED_CSP, REPORT_ONLY_CSP, securityHeaders, isJsonContentType } from '../src/lib/security-policy.mjs';
 import { neon } from '../src/data-client.js';
 import { addCardCandidate, illegalCardNames, isCardLegal } from '../backend/lib/card-resolution.mjs';
 import { ANALYSIS_CACHE_TTL_MS, getDeckHash, isFreshAnalysis } from '../src/lib/mtg-analysis-cache.mjs';
+
+test('full blog seed is published-only, bounded to one slug, and reused only for Spanish initial navigation', () => {
+    const operation = blogArticleOperation('articulo-e2e');
+    const result = validate('blog_posts', operation);
+    assert.equal(result.public, true);
+    assert.equal(result.params.get('status'), 'eq.published');
+    assert.equal(result.params.get('slug'), 'eq.articulo-e2e');
+    assert.equal(result.single, 'single');
+    assert.throws(() => validate('blog_posts', { ...operation, single: undefined }));
+    assert.throws(() => validate('blog_posts', { ...operation, filters: operation.filters.slice(1) }));
+    const seed = { slug: 'articulo-e2e', blog_post_translations: [{ content: '<p>Texto</p>' }] };
+    assert.equal(matchingArticleSeed(seed, seed.slug, 'es-CL', 0), seed);
+    assert.equal(matchingArticleSeed(seed, seed.slug, 'en', 0), null);
+    assert.equal(matchingArticleSeed(seed, seed.slug, 'es', 1), null);
+    assert.equal(matchingArticleSeed(seed, 'otro', 'es', 0), null);
+});
+
+test('session restoration reads the SDK-backed same-origin endpoint without exposing or retaining tokens', async t => {
+    const mock = t.mock.method(globalThis, 'fetch', async (url, options) => {
+        assert.equal(url, '/api/auth/get-session');
+        assert.equal(options.credentials, 'same-origin');
+        assert.equal(options.cache, 'no-store');
+        return Response.json({ user: { id: 'user-id', email: 'test@example.invalid' }, session: { token: 'synthetic' } });
+    });
+    assert.deepEqual(await neon.auth.getSession(), { data: { user: { id: 'user-id' } }, error: null });
+    mock.mock.mockImplementation(async () => Response.json(null));
+    assert.deepEqual(await neon.auth.getSession(), { data: null, error: null });
+    mock.mock.mockImplementation(async () => Response.json({ error: { message: 'Unavailable' } }, { status: 503 }));
+    assert.equal((await neon.auth.getSession()).error.message, 'Unavailable');
+});
 
 test('Starscape Cleric resolves to the legal card, not its same-name Offspring token, in either row order', () => {
     const card = { oracle_id: '8d72ddb3-ef6e-4847-b6d4-5d85b1dd5802', name: 'Starscape Cleric', type_line: 'Creature — Bat Cleric' };
