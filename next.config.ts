@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
-import { isIndexable, PRIVATE_PATHS, previewPageRedirects } from './src/lib/site-policy.mjs';
+import { isIndexable, PRIVATE_PATHS, previewPageRedirects, productionPageRedirects } from './src/lib/site-policy.mjs';
 import { securityHeaders } from './src/lib/security-policy.mjs';
 
 // Local preview values override old environment values; never put secrets in nextConfig.env.
@@ -41,6 +41,7 @@ const nextConfig: NextConfig = {
     },
     async redirects() {
         return [
+            ...productionPageRedirects(process.env),
             ...previewPageRedirects(process.env),
             ...legacyRoutes.map(([source, destination]) => ({ source, destination, permanent: true })),
         ];

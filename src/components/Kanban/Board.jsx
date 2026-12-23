@@ -19,6 +19,8 @@ export default function Board({ boardId, onDeleteBoard }) {
     // cards grouped by column id: { [colId]: Card[] }
     const [cards, setCards] = useState({})
     const reorderInFlight = useRef(false)
+    const [moving, setMoving] = useState(false)
+    const [moveMessage, setMoveMessage] = useState('')
     const [newColTitle, setNewColTitle] = useState('')
     const [addingCol, setAddingCol] = useState(false)
 
@@ -66,8 +68,11 @@ export default function Board({ boardId, onDeleteBoard }) {
         const dstId = destination.droppableId
         const srcCards = Array.from(cards[srcId] || [])
         const [moved] = srcCards.splice(source.index, 1)
+        if (!moved) return
 
         reorderInFlight.current = true
+        setMoving(true)
+        setMoveMessage('')
         try {
             let updates
             if (srcId === dstId) {
@@ -92,12 +97,26 @@ export default function Board({ boardId, onDeleteBoard }) {
                 p_updates: updates,
             })
             if (error) throw error
+            setMoveMessage(t('kanban.movedCard', { name: moved.title, column: columns.find(col => col.id === dstId)?.title, position: destination.index + 1 }))
         } catch (error) {
             console.error('Failed to reorder cards:', error)
             await loadAll()
+            setMoveMessage(t('kanban.actionError'))
         } finally {
             reorderInFlight.current = false
+            setMoving(false)
         }
+    }
+
+    async function moveCard(cardId, sourceId, option) {
+        const sourceIndex = (cards[sourceId] || []).findIndex(card => card.id === cardId)
+        if (sourceIndex < 0 || reorderInFlight.current) return
+        const destinationId = option.startsWith('column:') ? option.slice(7) : sourceId
+        if (!columns.some(col => col.id === destinationId)) return
+        const destinationIndex = option === 'up' ? sourceIndex - 1 : option === 'down' ? sourceIndex + 1 : (cards[destinationId] || []).length
+        if (destinationIndex < 0 || (destinationId === sourceId && destinationIndex >= cards[sourceId].length)) return
+        await handleDragEnd({ source: { droppableId: sourceId, index: sourceIndex }, destination: { droppableId: destinationId, index: destinationIndex } })
+        requestAnimationFrame(() => document.getElementById('kanban-card-' + cardId)?.focus())
     }
 
     // Card callbacks (lifted from Column)
@@ -148,6 +167,7 @@ export default function Board({ boardId, onDeleteBoard }) {
     return (
         <DragDropContext onDragEnd={handleDragEnd}>
             <div className="min-w-0 flex-1 overflow-hidden">
+                <p role="status" className="sr-only">{moveMessage}</p>
                 {deleteError && <Notice tone="danger">{t('kanban.actionError')}</Notice>}
                 <div className="flex items-start gap-4 overflow-x-auto overscroll-x-contain py-4 pb-8">
                     {columns.map(col => (
@@ -156,6 +176,9 @@ export default function Board({ boardId, onDeleteBoard }) {
                             column={col}
                             userId={user.id}
                             cards={cards[col.id] || []}
+                            columns={columns}
+                            moving={moving}
+                            onMove={(cardId, option) => moveCard(cardId, col.id, option)}
                             onDelete={() => deleteColumn(col.id)}
                             onUpdateTitle={title => updateColumnTitle(col.id, title)}
                             onCardAdded={card => onCardAdded(col.id, card)}

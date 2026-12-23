@@ -1,4 +1,5 @@
 {
+    "accessibility": { "closeResults": "Cerrar resultados" },
     "hero": {
         "name": "Diego Araneda",
         "tagline": "DieGui DeV",
@@ -13,7 +14,7 @@
     "work": {
         "title": "Proyectos destacados",
         "visitWebsite": "Visitar sitio",
-        "visitProject": "Visitar {{title}} (abre en otra pestaña)",
+        "visitProject": "Visitar sitio de {{title}} (abre en otra pestaña)",
         "technologies": "Tecnologías",
         "ideaGarden": {
             "title": "Idea Garden",
@@ -29,6 +30,9 @@
         }
     },
     "home": {
+        "servicesTitle": "Desarrollo de software a medida",
+        "servicesIntro": "Sitios web, aplicaciones fullstack, APIs, integraciones y mejora de sistemas existentes desde Valdivia, Chile.",
+        "servicesLink": "Conocer mis servicios",
         "aboutTitle": "Tecnología con una mirada humana",
         "readBio": "Más sobre mí",
         "about": "Ingeniero Civil en Informática con más de diez años de experiencia en la creación de soluciones digitales innovadoras. Mi enfoque combina la lógica del código con una mirada humana, buscando siempre mejorar la experiencia del usuario y la calidad del producto. Creo que la mejor tecnología surge del trabajo colaborativo, la comunicación honesta y el deseo constante de aprender y mejorar.",
@@ -50,6 +54,7 @@
         "copyright": "© {{year}} DieGui DeV. Todos los derechos reservados."
     },
     "header": {
+        "services": "Servicios",
         "home": "Inicio",
         "homeLabel": "DieGui DeV, inicio",
         "skipContent": "Saltar al contenido",
@@ -77,6 +82,12 @@
         "dark": "oscuro"
     },
     "arrowCube": {
+        "chooseArrow": "Elegir flecha",
+        "tryArrow": "Intentar retirar",
+        "arrowOption": "Flecha {{number}} · posición XYZ: {{position}} · dirección: {{direction}}",
+        "arrowBlocked": "La flecha {{number}} está bloqueada.",
+        "arrowRemoved": "Flecha {{number}} retirada.",
+        "arrowHint": "Pista: prueba la flecha {{number}}.",
         "eyebrow": "Juego procedural · 01",
         "titleStart": "Libera el",
         "titleAccent": "Cubo de Flechas",
@@ -106,6 +117,12 @@
         "nextLevel": "Jugar siguiente nivel"
     },
     "tantrix": {
+        "destination": "Casilla de destino",
+        "chooseCell": "Elegir casilla",
+        "cellCoordinates": "Casilla q={{q}}, r={{r}}",
+        "placeSelected": "Colocar ficha",
+        "rotateSelected": "Girar ficha",
+        "returnSelected": "Devolver a la bandeja",
         "eyebrow": "Puzle espacial · 10 desafíos",
         "titleStart": "Descubre",
         "titleAccent": "Tantrix",
@@ -344,6 +361,8 @@
         "home": "Volver al Inicio"
     },
     "portfolio": {
+        "caseLink": "Ver ficha",
+        "caseOf": "Ver ficha de {{title}}",
         "filterLabel": "Filtrar proyectos por tipo",
         "types": {
             "all": "Todos",
@@ -439,6 +458,13 @@
         "reload": "Recargar"
     },
     "kanban": {
+        "dragCard": "Arrastrar tarjeta {{name}}",
+        "moveCard": "Mover tarjeta",
+        "moveUp": "Una posición arriba",
+        "moveDown": "Una posición abajo",
+        "chooseDestination": "Elegir destino",
+        "moveDestination": "Destino de {{name}}",
+        "movedCard": "{{name}} movida a {{column}}, posición {{position}}.",
         "subtitle": "Organiza tus tareas en tableros y columnas.",
         "loading": "Cargando tableros",
         "newBoard": "Nombre del tablero",

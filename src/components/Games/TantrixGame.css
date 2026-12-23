@@ -173,7 +173,7 @@
 
 .tantrix-mode-switch button.is-active {
     background: var(--tantrix-panel);
-    color: #7c3aed;
+    color: rgb(var(--ds-brand));
     box-shadow: 0 3px 12px rgba(15, 23, 42, 0.1);
 }
 

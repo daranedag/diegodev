@@ -30,7 +30,7 @@ const screens = {
     cv: dynamic<ThemeProps>(() => import('@/legacy-pages/CV')),
     portfolio: dynamic<ThemeProps>(() => import('@/legacy-pages/Portfolio')),
     blog: dynamic<ThemeProps & { initialBlogPage?: BlogListPage }>(() => import('@/legacy-pages/Blog')),
-    blogPost: dynamic<ThemeProps & { initialBlogPost?: BlogSummary }>(() => import('@/legacy-pages/BlogPost')),
+    blogPost: dynamic<ThemeProps & { initialBlogPost?: BlogSummary; alternateAvailable?: boolean }>(() => import('@/legacy-pages/BlogPost')),
     wordle: dynamic<ThemeProps>(() => import('@/legacy-pages/Wordle')),
     arrowCube: dynamic<ThemeProps>(() => import('@/legacy-pages/ArrowCube')),
     cryptogram: dynamic<ThemeProps>(() => import('@/legacy-pages/Cryptogram')),
@@ -48,7 +48,7 @@ const privateTitles: Partial<Record<Screen, [string, string]>> = {
     mtg: ['Agente MTG', 'MTG Agent'],
 };
 
-export function PageScreen({ screen, initialBlogPost, initialBlogPage }: { screen: Screen; initialBlogPost?: BlogSummary; initialBlogPage?: BlogListPage }) {
+export function PageScreen({ screen, initialBlogPost, initialBlogPage, alternateAvailable }: { screen: Screen; initialBlogPost?: BlogSummary; initialBlogPage?: BlogListPage; alternateAvailable?: boolean }) {
     const theme = usePageTheme();
     const { enabled } = useAuth();
     const { i18n } = useTranslation();
@@ -71,7 +71,7 @@ export function PageScreen({ screen, initialBlogPost, initialBlogPage }: { scree
             <Footer />
         </div>;
     }
-    if (screen === 'blogPost') return <screens.blogPost {...theme} initialBlogPost={initialBlogPost} />;
+    if (screen === 'blogPost') return <screens.blogPost {...theme} initialBlogPost={initialBlogPost} alternateAvailable={alternateAvailable} />;
     if (screen === 'blog') return <screens.blog {...theme} initialBlogPage={initialBlogPage} />;
     const Component = screens[screen];
     return <Component {...theme} />;

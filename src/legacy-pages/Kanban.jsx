@@ -9,7 +9,7 @@ import { PlusIcon, PencilIcon, CheckIcon, XMarkIcon, SwatchIcon } from '@heroico
 import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import WorkspaceHeading from '../components/ui/WorkspaceHeading'
-import { LoadingState } from '../components/ui'
+import { Dialog, LoadingState } from '../components/ui'
 
 const BOARD_COLORS = [
     '#7c3aed', // purple
@@ -40,20 +40,8 @@ export default function Kanban({ isDark, toggleTheme }) {
     const [creatingBoard, setCreatingBoard] = useState(false)
     const [editingBoardId, setEditingBoardId] = useState(null)
     const [editingBoardTitle, setEditingBoardTitle] = useState('')
-    const [colorPicker, setColorPicker] = useState(null) // { boardId, x, y }
+    const [colorPicker, setColorPicker] = useState(null)
     const editInputRef = useRef(null)
-    const colorPickerRef = useRef(null)
-
-    useEffect(() => {
-        if (!colorPicker) return
-        function handleOutside(e) {
-            if (colorPickerRef.current && !colorPickerRef.current.contains(e.target)) {
-                setColorPicker(null)
-            }
-        }
-        document.addEventListener('mousedown', handleOutside)
-        return () => document.removeEventListener('mousedown', handleOutside)
-    }, [colorPicker])
 
     useEffect(() => {
         if (!loading && !user) navigate('/')
@@ -137,8 +125,7 @@ export default function Kanban({ isDark, toggleTheme }) {
             setColorPicker(null)
             return
         }
-        const rect = e.currentTarget.getBoundingClientRect()
-        setColorPicker({ boardId: board.id, x: rect.left, y: rect.top })
+        setColorPicker({ boardId: board.id })
     }
 
     return (
@@ -171,7 +158,8 @@ export default function Kanban({ isDark, toggleTheme }) {
                                                             if (e.key === 'Enter') saveBoardTitle()
                                                             if (e.key === 'Escape') cancelEditingBoard()
                                                         }}
-                                                        className="text-sm px-2 py-1 rounded-lg border border-focus bg-panel text-ink w-32 focus:outline-none"
+                                                        aria-label={t('kanban.renameBoard')}
+                                                        className="ds-control w-32 text-sm"
                                                     />
                                                     <button onClick={saveBoardTitle} aria-label={t("kanban.save")} className="ds-button ds-button--ghost ds-button--icon">
                                                         <CheckIcon className="w-4 h-4" />
@@ -260,30 +248,22 @@ export default function Kanban({ isDark, toggleTheme }) {
                 const board = boards.find(b => b.id === colorPicker.boardId)
                 const currentColor = board?.color || '#7c3aed'
                 return (
-                    <div
-                        ref={colorPickerRef}
-                        style={{
-                            position: 'fixed',
-                            left: colorPicker.x,
-                            top: colorPicker.y,
-                            transform: 'translateY(calc(-100% - 8px))',
-                            zIndex: 9999,
-                        }}
-                        className="bg-panel rounded-xl shadow-2xl border border-line p-2.5"
-                    >
-                        <div className="grid grid-cols-6 gap-1.5">
+                    <Dialog open title={t('kanban.color')} closeLabel={t('kanban.cancel')} onClose={() => setColorPicker(null)}>
+                        <div className="grid grid-cols-4 gap-3 sm:grid-cols-6">
                             {PALETTE.map(c => (
                                 <button
                                     key={c}
                                     onClick={() => saveBoardColor(colorPicker.boardId, c)}
                                     title={c}
+                                    aria-label={t('kanban.color') + ' ' + c}
+                                    aria-pressed={currentColor === c}
                                     style={{ backgroundColor: c }}
-                                    className={`w-6 h-6 rounded-full transition-transform hover:scale-110 focus:outline-none ${currentColor === c ? 'ring-2 ring-offset-1 ring-gray-500' : ''
+                                    className={`h-11 w-11 rounded-full transition-transform hover:scale-110 ${currentColor === c ? 'ring-2 ring-offset-2 ring-brand' : ''
                                         }`}
                                 />
                             ))}
                         </div>
-                    </div>
+                    </Dialog>
                 )
             })()}
         </div>

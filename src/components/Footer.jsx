@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { Link } from '@/navigation';
+import { Link, useLocation } from '@/navigation';
 import { EnvelopeIcon, ArrowUpRightIcon } from '@heroicons/react/24/outline';
 
 const Footer = () => {
     const { t } = useTranslation();
+    const { localizedRouting } = useLocation();
     return (
         <footer className="border-t border-line bg-panel">
             <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-12">
@@ -17,7 +18,7 @@ const Footer = () => {
                     </div>
                     <nav aria-label={t('footer.navigation')} className="flex flex-col items-start gap-1">
                         <h2 className="mb-2 text-sm font-semibold text-ink">{t('footer.navigation')}</h2>
-                        {['portfolio','bio','cv','blog'].map(page => <Link key={page} to={'/' + page} className="inline-flex min-h-[44px] items-center text-sm text-muted hover:text-brand hover:underline">{t('header.' + page)}</Link>)}
+                        {[...(localizedRouting ? ['services'] : []), 'portfolio','bio','cv','blog'].map(page => <Link key={page} to={'/' + page} className="inline-flex min-h-[44px] items-center text-sm text-muted hover:text-brand hover:underline">{t('header.' + page)}</Link>)}
                     </nav>
                     <nav aria-label={t('footer.social')} className="flex flex-col items-start gap-1">
                         <h2 className="mb-2 text-sm font-semibold text-ink">{t('footer.social')}</h2>

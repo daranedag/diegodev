@@ -11,6 +11,7 @@ test('authenticated MTG submits a deck, shows result and signs out', async ({ pa
     await mockBrowser(context, { authenticated: true });
     await page.goto('/mtg');
     await expect(page.getByRole('heading', { name: 'MTG Agent' })).toBeVisible();
+    await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
     await fillDeck(page);
     const requestPromise = page.waitForRequest(req => req.url().endsWith('/api/mtg/analyze') && req.method() === 'POST');
     await page.getByRole('button', { name: 'Analizar mazo' }).click();

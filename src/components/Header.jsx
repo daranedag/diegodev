@@ -12,9 +12,11 @@ import LogoDark from '../../assets/img/logoNegro-ui.webp';
 import AuthButton from './Auth/AuthButton';
 import { useAuth } from '../context/AuthContext';
 import { IconButton } from './ui';
+import { isPrivatePage, languageSwitchPath, unlocalizedPath } from '../lib/site-policy.mjs';
 
 const publicLinks = [
     { label: 'header.home', to: '/' },
+    { label: 'header.services', to: '/services', nextOnly: true },
     { label: 'header.portfolio', to: '/portfolio' },
     { label: 'header.bio', to: '/bio' },
     { label: 'header.cv', to: '/cv' },
@@ -34,7 +36,7 @@ const privateLinks = [
     { label: 'mtg.navLink', to: '/mtg', Icon: SparklesIcon },
 ];
 
-const isCurrent = (pathname, to) => pathname === to || (to !== '/' && pathname.startsWith(to + '/'));
+const isCurrent = (pathname, to) => unlocalizedPath(pathname) === to || (to !== '/' && unlocalizedPath(pathname).startsWith(to + '/'));
 const navClass = active => `inline-flex min-h-[44px] items-center gap-1.5 rounded-ds-md px-3 py-2 text-sm font-medium transition-colors ${active ? 'bg-brand-soft text-brand' : 'text-muted hover:bg-subtle hover:text-ink'}`;
 
 function NavItems({ links, pathname, onSelect, mobile = false }) {
@@ -84,10 +86,10 @@ function DesktopDisclosure({ id, label, links, pathname, open, setOpen }) {
     );
 }
 
-const Header = ({ isDark, toggleTheme }) => {
+const Header = ({ isDark, toggleTheme, alternateAvailable = true }) => {
     const { t, i18n } = useTranslation();
     const { user } = useAuth();
-    const { pathname } = useLocation();
+    const { pathname, localizedRouting } = useLocation();
     const [mobileOpen, setMobileOpen] = useState(false);
     const [mobileGames, setMobileGames] = useState(false);
     const [openDropdown, setOpenDropdown] = useState(null);
@@ -133,7 +135,7 @@ const Header = ({ isDark, toggleTheme }) => {
                     </Link>
 
                     <nav className="hidden items-center gap-0.5 xl:flex" aria-label={t('header.mainNavigation')}>
-                        {publicLinks.map(item => (
+                        {publicLinks.filter(item => !item.nextOnly || localizedRouting).map(item => (
                             <Link key={item.to} to={item.to} aria-current={isCurrent(pathname, item.to) ? 'page' : undefined} className={navClass(isCurrent(pathname, item.to))}>{t(item.label)}</Link>
                         ))}
                         <DesktopDisclosure id="desktop-games" label={t('header.games')} links={gameLinks} pathname={pathname} open={openDropdown === 'games'} setOpen={value => setOpenDropdown(value ? 'games' : null)} />
@@ -142,9 +144,15 @@ const Header = ({ isDark, toggleTheme }) => {
 
                     <div className="flex shrink-0 items-center gap-2">
                         <div className="hidden xl:block"><AuthButton /></div>
-                        <button type="button" onClick={toggleLanguage} aria-label={t('header.languageToggle')} className="ds-button ds-button--ghost ds-button--icon">
-                            <span className="text-sm font-semibold">{english ? 'ES' : 'EN'}</span>
-                        </button>
+                        {localizedRouting && !isPrivatePage(pathname) ? (
+                            <a href={languageSwitchPath(pathname, english ? 'es' : 'en', alternateAvailable)} hrefLang={english ? 'es' : 'en'} aria-label={(english ? 'ES' : 'EN') + ' — ' + t('header.languageToggle')} className="ds-button ds-button--ghost ds-button--icon">
+                                <span className="text-sm font-semibold">{english ? 'ES' : 'EN'}</span>
+                            </a>
+                        ) : (
+                            <button type="button" onClick={toggleLanguage} aria-label={(english ? 'ES' : 'EN') + ' — ' + t('header.languageToggle')} className="ds-button ds-button--ghost ds-button--icon">
+                                <span className="text-sm font-semibold">{english ? 'ES' : 'EN'}</span>
+                            </button>
+                        )}
                         <IconButton label={t('header.themeToggle', { mode: isDark ? t('header.light') : t('header.dark') })} onClick={toggleTheme}>
                             {isDark ? <SunIcon className="h-5 w-5" aria-hidden="true" /> : <MoonIcon className="h-5 w-5" aria-hidden="true" />}
                         </IconButton>
@@ -157,7 +165,7 @@ const Header = ({ isDark, toggleTheme }) => {
 
                 <div id="mobile-navigation" hidden={!mobileOpen} className="max-h-[calc(100dvh-72px)] overflow-y-auto overscroll-contain border-t border-line pb-5 pt-3 xl:hidden">
                     <nav aria-label={t('header.mainNavigation')} className="space-y-1">
-                        <NavItems links={publicLinks} pathname={pathname} onSelect={closeMobile} mobile />
+                        <NavItems links={publicLinks.filter(item => !item.nextOnly || localizedRouting)} pathname={pathname} onSelect={closeMobile} mobile />
                         <button type="button" aria-expanded={mobileGames} aria-controls="mobile-games" onClick={() => setMobileGames(value => !value)} className={`flex min-h-[48px] w-full items-center gap-2 rounded-ds-md px-3 py-2 text-left text-base font-semibold ${gameLinks.some(link => isCurrent(pathname, link.to)) ? 'bg-brand-soft text-brand' : 'text-ink hover:bg-subtle'}`}>
                             <PuzzlePieceIcon className="h-5 w-5 text-brand" aria-hidden="true" />
                             <span className="flex-1">{t('header.games')}</span>
@@ -178,6 +186,6 @@ const Header = ({ isDark, toggleTheme }) => {
     );
 };
 
-Header.propTypes = { isDark: PropTypes.bool.isRequired, toggleTheme: PropTypes.func.isRequired };
+Header.propTypes = { isDark: PropTypes.bool.isRequired, toggleTheme: PropTypes.func.isRequired, alternateAvailable: PropTypes.bool };
 
 export default Header;

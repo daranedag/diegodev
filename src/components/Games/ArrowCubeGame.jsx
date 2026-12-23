@@ -8,6 +8,7 @@ import {
     SparklesIcon,
 } from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
+import { Dialog } from '../ui';
 import './ArrowCubeGame.css';
 
 const FACE_SIZE = 1;
@@ -641,6 +642,8 @@ const ArrowCubeCanvas = ({ pieces, removedIds, flyingId, hintId, blockedId, bloc
     };
 
     const handleKeyDown = (event) => {
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+        event.preventDefault();
         if (event.key === 'ArrowLeft') viewRef.current.yaw -= 0.25;
         if (event.key === 'ArrowRight') viewRef.current.yaw += 0.25;
         if (event.key === 'ArrowUp') viewRef.current.pitch = Math.min(1.18, viewRef.current.pitch + 0.2);
@@ -706,7 +709,13 @@ const ArrowCubeGame = ({ isDark }) => {
     const [mistakes, setMistakes] = useState(0);
     const [elapsed, setElapsed] = useState(0);
     const [isComplete, setIsComplete] = useState(false);
+    const [resultsDismissed, setResultsDismissed] = useState(false);
+    const nextLevelRef = useRef(null);
     const [viewCommand, setViewCommand] = useState(null);
+    const [selectedArrow, setSelectedArrow] = useState('');
+    const [feedback, setFeedback] = useState('');
+    const arrowSelectRef = useRef(null);
+    const keyboardMoveRef = useRef(false);
     const startedAtRef = useRef(Date.now());
     const feedbackTimerRef = useRef(null);
     const hintTimerRef = useRef(null);
@@ -737,6 +746,9 @@ const ArrowCubeGame = ({ isDark }) => {
         setLevel(nextLevel);
         setSeed(nextSeed);
         setRemovedIds(new Set());
+        setSelectedArrow('');
+        setFeedback('');
+        keyboardMoveRef.current = false;
         setFlyingId(null);
         setHintId(null);
         setBlockedId(null);
@@ -745,6 +757,7 @@ const ArrowCubeGame = ({ isDark }) => {
         setMistakes(0);
         setElapsed(0);
         setIsComplete(false);
+        setResultsDismissed(false);
         startedAtRef.current = Date.now();
     }, [level, seed]);
 
@@ -752,6 +765,7 @@ const ArrowCubeGame = ({ isDark }) => {
         if (flyingId || isComplete) return;
         const physicalBlockers = getPhysicalBlockers(piece, pieces, removedIds);
         if (physicalBlockers.length) {
+            setFeedback(t('arrowCube.arrowBlocked', { number: pieces.indexOf(piece) + 1 }));
             setBlockedId(piece.id);
             setBlockingId(physicalBlockers[0].id);
             setMistakes((current) => current + 1);
@@ -763,7 +777,7 @@ const ArrowCubeGame = ({ isDark }) => {
             return;
         }
         setFlyingId(piece.id);
-    }, [flyingId, isComplete, pieces, removedIds]);
+    }, [flyingId, isComplete, pieces, removedIds, t]);
 
     const handleFlightComplete = useCallback((pieceId) => {
         setRemovedIds((current) => {
@@ -782,8 +796,14 @@ const ArrowCubeGame = ({ isDark }) => {
             return next;
         });
         setMoves((current) => current + 1);
+        setFeedback(t('arrowCube.arrowRemoved', { number: pieces.findIndex(piece => piece.id === pieceId) + 1 }));
+        setSelectedArrow('');
         setFlyingId(null);
-    }, [bestKey, pieces.length]);
+        if (keyboardMoveRef.current) {
+            keyboardMoveRef.current = false;
+            requestAnimationFrame(() => arrowSelectRef.current?.focus());
+        }
+    }, [bestKey, pieces, t]);
 
     const showHint = () => {
         const available = pieces.find((piece) => (
@@ -793,6 +813,7 @@ const ArrowCubeGame = ({ isDark }) => {
         ));
         if (!available) return;
         setHintId(available.id);
+        setFeedback(t('arrowCube.arrowHint', { number: pieces.indexOf(available) + 1 }));
         window.clearTimeout(hintTimerRef.current);
         hintTimerRef.current = window.setTimeout(() => setHintId(null), 1800);
     };
@@ -846,6 +867,17 @@ const ArrowCubeGame = ({ isDark }) => {
                 </div>
             </div>
 
+            <form className="mx-4 my-3 flex flex-wrap items-end gap-2" onSubmit={event => { event.preventDefault(); const piece = pieces.find(item => item.id === selectedArrow && !removedIds.has(item.id)); if (piece) { keyboardMoveRef.current = getPhysicalBlockers(piece, pieces, removedIds).length === 0; handleArrowTap(piece); } }}>
+                <label className="ds-field min-w-0 flex-1">
+                    <span className="ds-label">{t('arrowCube.chooseArrow')}</span>
+                    <select ref={arrowSelectRef} className="ds-control" value={selectedArrow} onChange={event => setSelectedArrow(event.target.value)} disabled={isComplete || !!flyingId}>
+                        <option value="">{t('arrowCube.chooseArrow')}</option>
+                        {pieces.map((piece, index) => !removedIds.has(piece.id) && <option value={piece.id} key={piece.id}>{t('arrowCube.arrowOption', { number: index + 1, position: piece.headPoint.map(value => value.toFixed(1)).join(', '), direction: piece.headDirection.map(value => value.toFixed(0)).join(', ') })}</option>)}
+                    </select>
+                </label>
+                <button type="submit" className="ds-button ds-button--primary" disabled={!selectedArrow || isComplete || !!flyingId}>{t('arrowCube.tryArrow')}</button>
+            </form>
+            <p role="status" className="mx-4 text-sm text-muted">{feedback}</p>
             <div className="arrow-cube-footerbar">
                 <div className="arrow-cube-seed">
                     <span className="arrow-cube-seed-dot" />
@@ -855,27 +887,27 @@ const ArrowCubeGame = ({ isDark }) => {
                 <div className="arrow-cube-footer-actions">
                     {mistakes > 0 && <span className="arrow-cube-mistakes">{t('arrowCube.blockedAttempts', { count: mistakes })}</span>}
                     <button type="button" onClick={() => resetRound()}>{t('arrowCube.restart')}</button>
+                    {isComplete && <button type="button" ref={nextLevelRef} onClick={goToNextLevel}>{t('arrowCube.nextLevel')}</button>}
                     <button type="button" className="arrow-cube-new-button" onClick={createFreshLevel}>
                         <SparklesIcon />{t('arrowCube.newPuzzle')}
                     </button>
                 </div>
             </div>
 
-            {isComplete && (
-                <div className="arrow-cube-complete" role="dialog" aria-modal="true" aria-labelledby="arrow-cube-complete-title">
-                    <div className="arrow-cube-complete-card">
+            {isComplete && !resultsDismissed && (
+                <Dialog open title={t('arrowCube.completeTitle')} closeLabel={t('accessibility.closeResults')} onClose={() => { setResultsDismissed(true); requestAnimationFrame(() => nextLevelRef.current?.focus()); }}
+                    actions={<button type="button" className="ds-button ds-button--primary" onClick={goToNextLevel}>{t('arrowCube.nextLevel')}</button>}>
+                    <div className="space-y-3 text-ink">
                         <div className="arrow-cube-complete-icon"><SparklesIcon /></div>
                         <p>{t('arrowCube.completeEyebrow')}</p>
-                        <h2 id="arrow-cube-complete-title">{t('arrowCube.completeTitle')}</h2>
                         <span>{t('arrowCube.completeDescription')}</span>
                         <div className="arrow-cube-result-grid">
                             <div><strong>{formatTime(elapsed)}</strong><span>{t('arrowCube.time')}</span></div>
                             <div><strong>{moves}</strong><span>{t('arrowCube.moves')}</span></div>
                             <div><strong>{bestTime ? formatTime(bestTime) : '—'}</strong><span>{t('arrowCube.best')}</span></div>
                         </div>
-                        <button type="button" onClick={goToNextLevel}>{t('arrowCube.nextLevel')}</button>
                     </div>
-                </div>
+                </Dialog>
             )}
         </section>
     );

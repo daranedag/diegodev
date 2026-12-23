@@ -3,9 +3,12 @@ import { ArrowRightIcon, ArrowUpRightIcon } from '@heroicons/react/24/outline';
 import ProjectImage from './ProjectImage';
 import ProjectBadge from './ProjectBadge';
 import { Badge, Button, ButtonLink } from '../ui';
+import { Link, useLocation } from '@/navigation';
+import { projectPath } from '../../lib/commercial-routes.mjs';
 
 const Project = ({ project, onClick, featured = false }) => {
     const { t } = useTranslation();
+    const { localizedRouting } = useLocation();
 
     return (
         <article className={`grid min-w-0 overflow-hidden rounded-ds-lg border border-line bg-panel transition-colors hover:border-brand ${featured ? 'sm:col-span-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center' : 'grid-rows-[auto_1fr]'}`}>
@@ -21,6 +24,7 @@ const Project = ({ project, onClick, featured = false }) => {
                     {project.technologies.map(tech => <li key={tech}><Badge>{tech}</Badge></li>)}
                 </ul>}
                 <div className="mt-auto flex w-full flex-wrap gap-2 pt-2">
+                    {localizedRouting && projectPath(project.id) && <Link to={projectPath(project.id)} className="ds-button ds-button--primary" aria-label={t('portfolio.caseOf', { title: project.title })}>{t('portfolio.caseLink')}</Link>}
                     <Button onClick={onClick} variant="secondary" aria-label={t('portfolio.detailsOf',{ title: project.title })}>
                         {t('portfolio.details')}<ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
                     </Button>

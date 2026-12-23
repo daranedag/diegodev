@@ -154,6 +154,9 @@ function formatUsdPrice(value) {
 
 function CardMarketTooltip({ cardName, marketData, t }) {
     const [open, setOpen] = useState(false);
+    const id = useId();
+    const wrapperRef = useRef(null);
+    const triggerRef = useRef(null);
     const closeTimerRef = useRef(null);
     const hasData = Boolean(marketData);
     const cardKingdomPrice = formatUsdPrice(marketData?.cardkingdom_price_usd);
@@ -174,7 +177,7 @@ function CardMarketTooltip({ cardName, marketData, t }) {
     const scheduleClose = () => {
         cancelClose();
         closeTimerRef.current = setTimeout(() => {
-            setOpen(false);
+            if (!wrapperRef.current?.contains(document.activeElement)) setOpen(false);
             closeTimerRef.current = null;
         }, 140);
     };
@@ -185,24 +188,36 @@ function CardMarketTooltip({ cardName, marketData, t }) {
             closeTimerRef.current = null;
         }
     }, []);
+    useEffect(() => {
+        if (!open) return;
+        const dismiss = event => {
+            if (!wrapperRef.current?.contains(event.target)) setOpen(false);
+        };
+        document.addEventListener('pointerdown', dismiss);
+        return () => document.removeEventListener('pointerdown', dismiss);
+    }, [open]);
 
     return (
-        <span className="relative inline-flex max-w-full">
+        <div ref={wrapperRef} className="relative inline-flex max-w-full" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) scheduleClose(); }}
+            onKeyDown={event => { if (event.key === 'Escape' && open) { event.stopPropagation(); triggerRef.current?.focus(); cancelClose(); setOpen(false); } }}>
             <button
+                ref={triggerRef}
                 type="button"
                 onClick={() => setOpen(true)}
                 aria-expanded={open}
-                onKeyDown={event => { if (event.key === 'Escape') { cancelClose(); setOpen(false); } }}
+                aria-controls={id}
                 onMouseEnter={openTooltip}
                 onMouseLeave={scheduleClose}
                 onFocus={openTooltip}
-                onBlur={scheduleClose}
-                className="text-left text-sm font-medium text-gray-900 underline decoration-dotted underline-offset-2 hover:text-purple-700 dark:text-white dark:hover:text-purple-300"
+                className="min-h-[24px] text-left text-sm font-medium text-ink underline decoration-dotted underline-offset-2 hover:text-brand"
             >
                 {cardName}
             </button>
 
             <div
+                id={id}
+                hidden={!open}
+                onFocus={openTooltip}
                 onMouseEnter={openTooltip}
                 onMouseLeave={scheduleClose}
                 className={`mtg-market-tooltip absolute left-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-gray-200 bg-white p-3 text-xs text-gray-700 shadow-xl transition-opacity z-30 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 ${open ? 'visible opacity-100' : 'invisible opacity-0'}`}
@@ -238,7 +253,7 @@ function CardMarketTooltip({ cardName, marketData, t }) {
                                     rel="noreferrer"
                                     className="text-[11px] text-purple-700 underline underline-offset-2 hover:text-purple-800 dark:text-purple-300 dark:hover:text-purple-200"
                                 >
-                                    {t('mtg.analysis.openStoreLink', 'Abrir tienda')}
+                                    {t('mtg.analysis.openStoreLink', 'Abrir tienda')}: CardKingdom
                                 </a>
                             )}
 
@@ -253,7 +268,7 @@ function CardMarketTooltip({ cardName, marketData, t }) {
                                     rel="noreferrer"
                                     className="text-[11px] text-purple-700 underline underline-offset-2 hover:text-purple-800 dark:text-purple-300 dark:hover:text-purple-200"
                                 >
-                                    {t('mtg.analysis.openStoreLink', 'Abrir tienda')}
+                                    {t('mtg.analysis.openStoreLink', 'Abrir tienda')}: TCGPlayer
                                 </a>
                             )}
                         </div>
@@ -270,7 +285,7 @@ function CardMarketTooltip({ cardName, marketData, t }) {
                     </p>
                 )}
             </div>
-        </span>
+        </div>
     );
 }
 
@@ -382,11 +397,14 @@ DeckComparisonList.propTypes = {
 };
 
 function AccordionSection({ title, count, open, onToggle, children }) {
+    const id = useId();
     return (
         <section className="rounded-lg border border-gray-200 bg-gray-50/70 dark:border-gray-700 dark:bg-gray-700/30">
             <button
                 type="button"
                 onClick={onToggle}
+                aria-expanded={open}
+                aria-controls={id}
                 className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-gray-100 dark:hover:bg-gray-700/60"
             >
                 <span className="flex min-w-0 items-center gap-2">
@@ -403,11 +421,9 @@ function AccordionSection({ title, count, open, onToggle, children }) {
                     v
                 </span>
             </button>
-            {open && (
-                <div className="space-y-2 border-t border-gray-200 p-3 dark:border-gray-700">
-                    {children}
+                <div id={id} hidden={!open} className="space-y-2 border-t border-gray-200 p-3 dark:border-gray-700">
+                    {open && children}
                 </div>
-            )}
         </section>
     );
 }
@@ -433,10 +449,10 @@ function RecommendationItem({ rec, t }) {
             </span>
             <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-sm font-medium text-ink">
+                    <div className="text-sm font-medium text-ink">
                         {rec.quantity_suggested}x{' '}
                         <CardMarketTooltip cardName={rec.card_name} marketData={rec.market_data} t={t} />
-                    </span>
+                    </div>
                     <span className="text-xs text-muted">
                         ({rec.section === 'main' ? t('mtg.analysis.addToMain') : t('mtg.analysis.addToSide')})
                     </span>

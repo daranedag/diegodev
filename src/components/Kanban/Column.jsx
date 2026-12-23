@@ -8,7 +8,7 @@ import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import { ConfirmDialog, Notice } from '../ui'
 
-export default function Column({ column, userId, cards, onDelete, onUpdateTitle, onCardAdded, onCardDeleted, onCardUpdated }) {
+export default function Column({ column, userId, cards, columns, moving, onMove, onDelete, onUpdateTitle, onCardAdded, onCardDeleted, onCardUpdated }) {
     const { t } = useTranslation()
     const [pendingDelete, setPendingDelete] = useState(null)
     const [deleting, setDeleting] = useState(false)
@@ -76,7 +76,8 @@ export default function Column({ column, userId, cards, onDelete, onUpdateTitle,
                                 onChange={e => setTitleInput(e.target.value)}
                                 onKeyDown={e => e.key === 'Enter' && saveTitle()}
                                 autoFocus
-                                className="flex-1 text-sm font-semibold bg-panel border border-focus rounded px-1.5 py-0.5 text-ink focus:outline-none"
+                                aria-label={t('kanban.renameColumn')}
+                                className="ds-control min-w-0 flex-1 text-sm font-semibold"
                             />
                             <button onClick={saveTitle} aria-label={t("kanban.save")} className="ds-button ds-button--ghost ds-button--icon">
                                 <CheckIcon className="w-4 h-4" />
@@ -86,7 +87,7 @@ export default function Column({ column, userId, cards, onDelete, onUpdateTitle,
                         <>
                             <h3 className="text-sm font-semibold text-ink flex-1 truncate">
                                 {column.title}
-                                <span className="ml-1.5 text-xs font-normal text-gray-400">({cards.length})</span>
+                                <span className="ml-1.5 text-xs font-normal text-muted">({cards.length})</span>
                             </h3>
                             <div className="flex items-center gap-1">
                                 <button onClick={() => setEditingTitle(true)} aria-label={t("kanban.renameColumn")} className="ds-button ds-button--ghost ds-button--icon">
@@ -113,17 +114,24 @@ export default function Column({ column, userId, cards, onDelete, onUpdateTitle,
                             }`}
                         >
                             {cards.map((card, index) => (
-                                <Draggable key={card.id} draggableId={card.id} index={index}>
+                                <Draggable key={card.id} draggableId={card.id} index={index} isDragDisabled={moving}>
                                     {(dragProvided, dragSnapshot) => (
                                         <div
                                             ref={dragProvided.innerRef}
                                             {...dragProvided.draggableProps}
-                                            {...dragProvided.dragHandleProps}
                                             style={dragProvided.draggableProps.style}
                                             className={`${dragSnapshot.isDragging ? 'rotate-1 shadow-xl' : ''} transition-transform`}
                                         >
                                             <Card
                                                 card={card}
+                                                dragHandleProps={dragProvided.dragHandleProps}
+                                                moveOptions={[
+                                                    ...(index > 0 ? [{ value: 'up', label: t('kanban.moveUp') }] : []),
+                                                    ...(index < cards.length - 1 ? [{ value: 'down', label: t('kanban.moveDown') }] : []),
+                                                    ...columns.filter(col => col.id !== column.id).map(col => ({ value: 'column:' + col.id, label: col.title })),
+                                                ]}
+                                                moving={moving}
+                                                onMove={option => onMove(card.id, option)}
                                                 onDelete={() => setPendingDelete(card)}
                                                 onClick={() => setSelectedCard(card)}
                                             />
@@ -177,6 +185,9 @@ Column.propTypes = {
     }).isRequired,
     userId: PropTypes.string.isRequired,
     cards: PropTypes.array.isRequired,
+    columns: PropTypes.array.isRequired,
+    moving: PropTypes.bool.isRequired,
+    onMove: PropTypes.func.isRequired,
     onDelete: PropTypes.func.isRequired,
     onUpdateTitle: PropTypes.func.isRequired,
     onCardAdded: PropTypes.func.isRequired,

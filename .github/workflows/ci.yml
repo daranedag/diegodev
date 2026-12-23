@@ -32,7 +32,7 @@ jobs:
                   persist-credentials: false
 
             - name: Setup pnpm
-              uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+              uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
             - name: Setup Node.js
               uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -51,6 +51,9 @@ jobs:
 
             - name: Design and accessibility tests
               run: pnpm run test:design
+
+            - name: Structured data and SEO tests
+              run: pnpm run test:seo
 
             - name: MTG importer tests
               run: pnpm run test:mtg-import
@@ -79,7 +82,7 @@ jobs:
 
             - name: Upload E2E failure report
               if: failure() && steps.e2e.outcome == 'failure'
-              uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
                   name: playwright-failure-report
                   path: |
@@ -97,7 +100,7 @@ jobs:
             - name: Upload laboratory performance report
               if: always() && (steps.performance.outcome == 'success' || steps.performance.outcome == 'failure')
               continue-on-error: true
-              uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.1
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.1
               with:
                   name: performance-lab
                   path: |

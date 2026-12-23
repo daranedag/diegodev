@@ -1,4 +1,5 @@
 {
+    "accessibility": { "closeResults": "Close results" },
     "hero": {
         "name": "Diego Araneda",
         "tagline": "DieGui DeV",
@@ -13,7 +14,7 @@
     "work": {
         "title": "Featured work",
         "visitWebsite": "Visit website",
-        "visitProject": "Visit {{title}} (opens in a new tab)",
+        "visitProject": "Visit website of {{title}} (opens in a new tab)",
         "technologies": "Technologies",
         "ideaGarden": {
             "title": "Idea Garden",
@@ -29,6 +30,9 @@
         }
     },
     "home": {
+        "servicesTitle": "Custom software development",
+        "servicesIntro": "Websites, fullstack applications, APIs, integrations and improvements to existing systems from Valdivia, Chile.",
+        "servicesLink": "Explore my services",
         "aboutTitle": "Technology with a human perspective",
         "readBio": "More about me",
         "about": "Computer Science Engineer with over ten years of experience creating innovative digital solutions. My approach combines the logic of code with a human perspective, always seeking to improve user experience and product quality. I believe the best technology emerges from collaborative work, honest communication, and a constant desire to learn and improve.",
@@ -50,6 +54,7 @@
         "copyright": "© {{year}} DieGui DeV. All rights reserved."
     },
     "header": {
+        "services": "Services",
         "home": "Home",
         "homeLabel": "DieGui DeV, home",
         "skipContent": "Skip to content",
@@ -77,6 +82,12 @@
         "dark": "dark"
     },
     "arrowCube": {
+        "chooseArrow": "Choose arrow",
+        "tryArrow": "Try removing",
+        "arrowOption": "Arrow {{number}} · XYZ position: {{position}} · direction: {{direction}}",
+        "arrowBlocked": "Arrow {{number}} is blocked.",
+        "arrowRemoved": "Arrow {{number}} removed.",
+        "arrowHint": "Hint: try arrow {{number}}.",
         "eyebrow": "Procedural game · 01",
         "titleStart": "Free the",
         "titleAccent": "Arrow Cube",
@@ -106,6 +117,12 @@
         "nextLevel": "Play next level"
     },
     "tantrix": {
+        "destination": "Destination cell",
+        "chooseCell": "Choose cell",
+        "cellCoordinates": "Cell q={{q}}, r={{r}}",
+        "placeSelected": "Place tile",
+        "rotateSelected": "Rotate tile",
+        "returnSelected": "Return to tray",
         "eyebrow": "Spatial puzzle · 10 challenges",
         "titleStart": "Discover",
         "titleAccent": "Tantrix",
@@ -344,6 +361,8 @@
         "home": "Return to Home"
     },
     "portfolio": {
+        "caseLink": "View project",
+        "caseOf": "View project details for {{title}}",
         "filterLabel": "Filter projects by type",
         "types": {
             "all": "All",
@@ -439,6 +458,13 @@
         "reload": "Reload"
     },
     "kanban": {
+        "dragCard": "Drag card {{name}}",
+        "moveCard": "Move card",
+        "moveUp": "One position up",
+        "moveDown": "One position down",
+        "chooseDestination": "Choose destination",
+        "moveDestination": "Destination for {{name}}",
+        "movedCard": "{{name}} moved to {{column}}, position {{position}}.",
         "subtitle": "Organize your tasks into boards and columns.",
         "loading": "Loading boards",
         "newBoard": "Board name",
