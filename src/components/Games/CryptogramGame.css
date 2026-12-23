@@ -176,7 +176,7 @@
     padding: 0.62rem 0.8rem;
     border-radius: 0.75rem;
     color: #fff;
-    background: #d97706;
+    background: #92400e;
     font-size: 0.72rem;
     font-weight: 800;
     box-shadow: 0 8px 18px rgb(217 119 6 / 18%);
@@ -282,7 +282,7 @@
 .cryptogram-cell > small {
     align-self: end;
     padding-bottom: 0.28rem;
-    color: #8b5cf6;
+    color: rgb(var(--ds-brand));
     font-size: 0.62rem;
     font-weight: 800;
     font-variant-numeric: tabular-nums;

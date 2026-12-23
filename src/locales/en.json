@@ -1,4 +1,5 @@
 {
+    "accessibility": { "closeResults": "Close results" },
     "hero": {
         "name": "Diego Araneda",
         "tagline": "DieGui DeV",
@@ -13,7 +14,7 @@
     "work": {
         "title": "Featured work",
         "visitWebsite": "Visit website",
-        "visitProject": "Visit {{title}} (opens in a new tab)",
+        "visitProject": "Visit website of {{title}} (opens in a new tab)",
         "technologies": "Technologies",
         "ideaGarden": {
             "title": "Idea Garden",
@@ -81,6 +82,12 @@
         "dark": "dark"
     },
     "arrowCube": {
+        "chooseArrow": "Choose arrow",
+        "tryArrow": "Try removing",
+        "arrowOption": "Arrow {{number}} · XYZ position: {{position}} · direction: {{direction}}",
+        "arrowBlocked": "Arrow {{number}} is blocked.",
+        "arrowRemoved": "Arrow {{number}} removed.",
+        "arrowHint": "Hint: try arrow {{number}}.",
         "eyebrow": "Procedural game · 01",
         "titleStart": "Free the",
         "titleAccent": "Arrow Cube",
@@ -110,6 +117,12 @@
         "nextLevel": "Play next level"
     },
     "tantrix": {
+        "destination": "Destination cell",
+        "chooseCell": "Choose cell",
+        "cellCoordinates": "Cell q={{q}}, r={{r}}",
+        "placeSelected": "Place tile",
+        "rotateSelected": "Rotate tile",
+        "returnSelected": "Return to tray",
         "eyebrow": "Spatial puzzle · 10 challenges",
         "titleStart": "Discover",
         "titleAccent": "Tantrix",
@@ -445,6 +458,13 @@
         "reload": "Reload"
     },
     "kanban": {
+        "dragCard": "Drag card {{name}}",
+        "moveCard": "Move card",
+        "moveUp": "One position up",
+        "moveDown": "One position down",
+        "chooseDestination": "Choose destination",
+        "moveDestination": "Destination for {{name}}",
+        "movedCard": "{{name}} moved to {{column}}, position {{position}}.",
         "subtitle": "Organize your tasks into boards and columns.",
         "loading": "Loading boards",
         "newBoard": "Board name",

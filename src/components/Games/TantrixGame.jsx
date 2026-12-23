@@ -8,6 +8,7 @@ import {
     SparklesIcon,
 } from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
+import { Dialog } from '../ui';
 import './TantrixGame.css';
 
 const COLORS = {
@@ -238,6 +239,7 @@ const MiniTile = ({
     tile,
     rotation,
     selected,
+    label,
     onPointerDown,
     onPointerMove,
     onPointerUp,
@@ -247,13 +249,17 @@ const MiniTile = ({
     <button
         type="button"
         className={`tantrix-tray-tile ${selected ? 'is-selected' : ''}`}
-        aria-label={`${tile.id}`}
+        aria-label={label}
+        aria-pressed={selected}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
         onKeyDown={event => {
-            if (event.key === 'Enter' || event.key === ' ') onKeyboardActivate();
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onKeyboardActivate();
+            }
         }}
     >
         <svg viewBox="-54 -54 108 108" aria-hidden="true">
@@ -269,10 +275,14 @@ const TantrixGame = () => {
     const [placements, setPlacements] = useState({});
     const [rotations, setRotations] = useState({});
     const [selectedTile, setSelectedTile] = useState(null);
+    const [destination, setDestination] = useState('');
+    const destinationRef = useRef(null);
     const [moves, setMoves] = useState(0);
     const [elapsed, setElapsed] = useState(0);
     const [started, setStarted] = useState(false);
     const [status, setStatus] = useState('playing');
+    const [resultsDismissed, setResultsDismissed] = useState(false);
+    const nextChallengeRef = useRef(null);
     const [notice, setNotice] = useState('');
     const [dragGhost, setDragGhost] = useState(null);
     const dragState = useRef(null);
@@ -301,6 +311,7 @@ const TantrixGame = () => {
             setElapsed(0);
             setStarted(false);
             setStatus('playing');
+            setResultsDismissed(false);
             setNotice('');
             setDragGhost(null);
             dragState.current = null;
@@ -495,6 +506,7 @@ const TantrixGame = () => {
                         className={challengeIndex === index ? 'is-active' : ''}
                         onClick={() => resetChallenge(index)}
                         aria-label={`${item.count} ${t('tantrix.tiles')}, ${t(`tantrix.colors.${COLOR_NAMES[item.color]}`)}`}
+                        aria-pressed={challengeIndex === index}
                     >
                         <span>{item.count}</span>
                         <i style={{ '--challenge-color': COLORS[item.color] }} />
@@ -512,6 +524,7 @@ const TantrixGame = () => {
                         type="button"
                         className={interactionMode === 'drag' ? 'is-active' : ''}
                         onClick={() => changeMode('drag')}
+                        aria-pressed={interactionMode === 'drag'}
                     >
                         <HandRaisedIcon />
                         {t('tantrix.dragMode')}
@@ -520,6 +533,7 @@ const TantrixGame = () => {
                         type="button"
                         className={interactionMode === 'select' ? 'is-active' : ''}
                         onClick={() => changeMode('select')}
+                        aria-pressed={interactionMode === 'select'}
                     >
                         <CursorArrowRaysIcon />
                         {t('tantrix.selectMode')}
@@ -527,6 +541,18 @@ const TantrixGame = () => {
                 </div>
                 <p>{t(`tantrix.${interactionMode}Instruction`)}</p>
             </div>
+            {interactionMode === 'select' && selectedTile != null && status === 'playing' && <form className="mb-4 flex flex-wrap items-end gap-2" onSubmit={event => { event.preventDefault(); if (destination && !placedAt[destination]) { const id = selectedTile; placeTile(id, destination); setDestination(''); requestAnimationFrame(() => document.getElementById('tantrix-board-tile-' + id)?.focus()); } }}>
+                <label className="ds-field min-w-0 flex-1">
+                    <span className="ds-label">{t('tantrix.destination')}</span>
+                    <select ref={destinationRef} className="ds-control" value={destination} onChange={event => setDestination(event.target.value)}>
+                        <option value="">{t('tantrix.chooseCell')}</option>
+                        {BOARD_CELLS.filter(cell => !placedAt[cell.key]).map(cell => <option key={cell.key} value={cell.key}>{t('tantrix.cellCoordinates', { q: cell.q, r: cell.r })}</option>)}
+                    </select>
+                </label>
+                <button className="ds-button ds-button--primary" type="submit" disabled={!destination || !!placedAt[destination]}>{t('tantrix.placeSelected')}</button>
+                <button className="ds-button ds-button--secondary" type="button" onClick={() => rotateTile(selectedTile)}>{t('tantrix.rotateSelected')}</button>
+                {!!placements[selectedTile] && <button className="ds-button ds-button--secondary" type="button" onClick={() => returnToTray(selectedTile)}>{t('tantrix.returnSelected')}</button>}
+            </form>}
 
             <div className="tantrix-play-area">
                 <div className="tantrix-board-wrap">
@@ -552,12 +578,14 @@ const TantrixGame = () => {
                                     {tile && (
                                         <g
                                             className="tantrix-board-tile"
+                                            id={'tantrix-board-tile-' + tile.id}
                                             role="button"
                                             tabIndex="0"
                                             aria-label={t('tantrix.tileLabel', {
                                                 number: tile.id,
                                                 rotation: (rotations[tile.id] ?? 0) % 6,
                                             })}
+                                            aria-pressed={selectedTile === tile.id}
                                             onPointerDown={event =>
                                                 handlePointerDown(event, tile.id)
                                             }
@@ -565,8 +593,11 @@ const TantrixGame = () => {
                                             onPointerUp={event => finishPointer(event)}
                                             onPointerCancel={event => finishPointer(event, true)}
                                             onKeyDown={event => {
-                                                if (event.key === 'Enter' || event.key === ' ')
+                                                if (event.key === 'Enter' || event.key === ' ') {
+                                                    event.preventDefault();
                                                     handleTileTap(tile.id);
+                                                    if (interactionMode === 'select' && selectedTile !== tile.id) requestAnimationFrame(() => destinationRef.current?.focus());
+                                                }
                                             }}
                                         >
                                             <TileArtwork
@@ -582,16 +613,11 @@ const TantrixGame = () => {
                         })}
                     </svg>
 
-                    {status === 'won' && (
-                        <div
-                            className="tantrix-complete"
-                            role="dialog"
-                            aria-modal="true"
-                            aria-labelledby="tantrix-complete-title"
-                        >
-                            <SparklesIcon />
+                    {status === 'won' && !resultsDismissed && (
+                        <Dialog open title={t('tantrix.completeTitle')} closeLabel={t('accessibility.closeResults')} onClose={() => { setResultsDismissed(true); requestAnimationFrame(() => nextChallengeRef.current?.focus()); }}
+                            actions={<button className="ds-button ds-button--primary" type="button" onClick={goToNextChallenge}><PlayIcon className="h-5 w-5" aria-hidden="true" />{t('tantrix.nextChallenge')}</button>}>
+                            <SparklesIcon className="h-7 w-7 text-brand" aria-hidden="true" />
                             <p>{t('tantrix.completeEyebrow')}</p>
-                            <h2 id="tantrix-complete-title">{t('tantrix.completeTitle')}</h2>
                             <span>
                                 {t('tantrix.completeDescription', {
                                     count: challenge.count,
@@ -608,11 +634,7 @@ const TantrixGame = () => {
                                     <span>{t('tantrix.moves')}</span>
                                 </div>
                             </div>
-                            <button type="button" onClick={goToNextChallenge}>
-                                <PlayIcon />
-                                {t('tantrix.nextChallenge')}
-                            </button>
-                        </div>
+                        </Dialog>
                     )}
                 </div>
 
@@ -637,11 +659,12 @@ const TantrixGame = () => {
                                 tile={tile}
                                 rotation={rotations[tile.id] ?? 0}
                                 selected={selectedTile === tile.id}
+                                label={t('tantrix.tileLabel', { number: tile.id, rotation: (rotations[tile.id] ?? 0) % 6 })}
                                 onPointerDown={event => handlePointerDown(event, tile.id)}
                                 onPointerMove={handlePointerMove}
                                 onPointerUp={event => finishPointer(event)}
                                 onPointerCancel={event => finishPointer(event, true)}
-                                onKeyboardActivate={() => handleTileTap(tile.id)}
+                                onKeyboardActivate={() => { handleTileTap(tile.id); if (interactionMode === 'select' && selectedTile !== tile.id) requestAnimationFrame(() => destinationRef.current?.focus()); }}
                             />
                         ))}
                     </div>
@@ -664,10 +687,10 @@ const TantrixGame = () => {
                         <ArrowPathIcon />
                         {t('tantrix.restart')}
                     </button>
-                    <button type="button" className="tantrix-check" onClick={checkSolution}>
+                    {status === 'won' ? <button ref={nextChallengeRef} type="button" className="tantrix-check" onClick={goToNextChallenge}>{t('tantrix.nextChallenge')}</button> : <button type="button" className="tantrix-check" onClick={checkSolution}>
                         <CheckCircleIcon />
                         {t('tantrix.check')}
-                    </button>
+                    </button>}
                 </div>
             </div>
 

@@ -145,11 +145,11 @@ const Header = ({ isDark, toggleTheme, alternateAvailable = true }) => {
                     <div className="flex shrink-0 items-center gap-2">
                         <div className="hidden xl:block"><AuthButton /></div>
                         {localizedRouting && !isPrivatePage(pathname) ? (
-                            <a href={languageSwitchPath(pathname, english ? 'es' : 'en', alternateAvailable)} hrefLang={english ? 'es' : 'en'} aria-label={t('header.languageToggle')} className="ds-button ds-button--ghost ds-button--icon">
+                            <a href={languageSwitchPath(pathname, english ? 'es' : 'en', alternateAvailable)} hrefLang={english ? 'es' : 'en'} aria-label={(english ? 'ES' : 'EN') + ' — ' + t('header.languageToggle')} className="ds-button ds-button--ghost ds-button--icon">
                                 <span className="text-sm font-semibold">{english ? 'ES' : 'EN'}</span>
                             </a>
                         ) : (
-                            <button type="button" onClick={toggleLanguage} aria-label={t('header.languageToggle')} className="ds-button ds-button--ghost ds-button--icon">
+                            <button type="button" onClick={toggleLanguage} aria-label={(english ? 'ES' : 'EN') + ' — ' + t('header.languageToggle')} className="ds-button ds-button--ghost ds-button--icon">
                                 <span className="text-sm font-semibold">{english ? 'ES' : 'EN'}</span>
                             </button>
                         )}

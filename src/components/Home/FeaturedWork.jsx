@@ -17,7 +17,6 @@ const ProjectCard = ({ project, featured = false }) => {
             <CardLink
                 {...(detailPath ? { to: detailPath } : { href: project.productionLink, target: '_blank', rel: 'noopener noreferrer' })}
                 className={`group grid h-full overflow-hidden rounded-ds-lg border border-line bg-panel text-ink no-underline transition-colors hover:border-brand focus-visible:border-brand ${featured ? 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center' : 'grid-rows-[auto_1fr]'}`}
-                aria-label={t(detailPath ? 'portfolio.caseOf' : 'work.visitProject', { title: project.title })}
             >
                 <ProjectImage project={project} />
                 <div className={`flex min-w-0 flex-col items-start ${featured ? 'gap-4 p-6 sm:p-8 lg:p-10' : 'gap-3 p-5 sm:p-6'}`}>

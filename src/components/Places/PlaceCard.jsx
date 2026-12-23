@@ -31,9 +31,9 @@ export default function PlaceCard({ place, itemCount, onClick, onEdit, onDelete 
             {/* Header row */}
             <div className="flex items-start justify-between gap-2">
                 <div className="flex-1 min-w-0">
-                    <h3 className="font-heading text-xl font-semibold text-ink break-words">
+                    <h2 className="font-heading text-xl font-semibold text-ink break-words">
                         <button type="button" onClick={onClick} className="text-left min-h-11 hover:text-brand hover:underline">{place.name}</button>
-                    </h3>
+                    </h2>
                     <span className={`inline-block mt-1 text-xs px-2 py-0.5 rounded-full font-medium ${TYPE_STYLES[place.type] ?? TYPE_STYLES.otro}`}>
                         {t(`places.types.${place.type}`)}
                     </span>

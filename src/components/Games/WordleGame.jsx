@@ -318,7 +318,7 @@ const WordleGame = () => {
                                             key={key}
                                             onClick={() => handleInput(key)}
                                             className={`wordle-key ${isSpecial ? 'wordle-key-wide' : ''} ${keyboardStatuses[key] ? `wordle-key-${keyboardStatuses[key]}` : ''}`}
-                                            aria-label={key === 'backspace' ? t('wordle.delete') : key === 'enter' ? t('wordle.submit') : key + (keyboardStatuses[key] ? ': ' + t('wordle.tileStatus.' + keyboardStatuses[key]) : '')}
+                                            aria-label={key === 'backspace' ? t('wordle.delete') : key === 'enter' ? t('wordle.enterKey') + ' — ' + t('wordle.submit') : key + (keyboardStatuses[key] ? ': ' + t('wordle.tileStatus.' + keyboardStatuses[key]) : '')}
                                             disabled={gameStatus !== 'playing'}
                                         >
                                             {key === 'backspace' ? <BackspaceIcon /> : key === 'enter' ? t('wordle.enterKey') : key}

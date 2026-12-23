@@ -20,6 +20,7 @@
         "test:mtg-import": "node --test tests/mtg-json-stream.test.mjs",
         "test:monitoring": "node --test tests/production-monitor.test.mjs",
         "test:e2e": "playwright test",
+        "test:accessibility": "playwright test accessibility",
         "test:e2e:ui": "playwright test --ui",
         "test:performance": "playwright test --config playwright.performance.config.mjs",
         "test:performance:unit": "node --test tests/performance-budgets.test.mjs",
@@ -58,6 +59,7 @@
         "stream-json": "^3.7.0"
     },
     "devDependencies": {
+        "@axe-core/playwright": "^4.14.1",
         "@eslint/js": "^10.0.1",
         "@playwright/test": "1.66.1",
         "@types/node": "^22.0.0",
