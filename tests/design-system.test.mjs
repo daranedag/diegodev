@@ -101,6 +101,9 @@ test('responsive home image variants are WebP and smaller than their originals',
         ['assets/img/biblebff-web.jpg', ['assets/img/biblebff-card-480.webp', 'assets/img/biblebff-card-800.webp']],
         ['assets/img/chilcos-web.jpg', ['assets/img/chilcos-card.webp']],
         ['assets/img/ideaGarden-web.jpg', ['assets/img/ideaGarden-card.webp']],
+        ['assets/img/biblebff-web.jpg', ['assets/img/biblebff-detail.webp']],
+        ['assets/img/chilcos-web.jpg', ['assets/img/chilcos-detail.webp']],
+        ['assets/img/ideaGarden-web.jpg', ['assets/img/ideaGarden-detail.webp']],
         ['public/previews/simbionte-joyas.jpg', ['public/previews/simbionte-joyas-640.webp', 'public/previews/simbionte-joyas-960.webp']],
     ];
     for (const [original, variants] of images) {

@@ -4,6 +4,22 @@ function getAuthClient() {
         .then(({ createAuthClient }) => createAuthClient())
         .catch(error => { authClientPromise = undefined; throw error; });
 }
+
+// Session restoration only needs the existing same-origin SDK-backed GET.
+// Keep the interactive OAuth SDK out of the initial public-page JS path.
+async function getSession() {
+    try {
+        const response = await fetch('/api/auth/get-session', {
+            credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' },
+            signal: AbortSignal.timeout(15_000),
+        });
+        const data = await response.json();
+        if (!response.ok || data?.error) return { data: null, error: { message: data?.error?.message || 'No se pudo recuperar tu sesión.' } };
+        if (data === null || data?.user === null) return { data: null, error: null };
+        if (typeof data?.user?.id !== 'string') throw new Error('Invalid session response');
+        return { data: { user: { id: data.user.id } }, error: null };
+    } catch { return { data: null, error: { message: 'No se pudo recuperar tu sesión.' } }; }
+}
 async function request(resource, descriptor) {
     try {
         const response = await fetch(`/api/data/${encodeURIComponent(resource)}`, {
@@ -34,7 +50,7 @@ class Query {
 
 export const neon = {
     auth: {
-        getSession: async () => (await getAuthClient()).getSession(),
+        getSession,
         signIn: { social: async options => (await getAuthClient()).signIn.social(options) },
         signOut: async () => (await getAuthClient()).signOut(),
     },

@@ -1,5 +1,5 @@
 import { neon } from '@/data-client'
-import { BLOG_LIST_SELECT, normalizeBlogLanguage } from '../lib/blog-list.mjs';
+import { BLOG_ARTICLE_SELECT, BLOG_LIST_SELECT, normalizeBlogLanguage } from '../lib/blog-list.mjs';
 
 export class BlogService {
     static async getPosts({
@@ -43,24 +43,11 @@ export class BlogService {
 
     static async getPostBySlug(slug, language = 'es') {
         try {
-            const normalizedLanguage = language.split('-')[0];
+            const normalizedLanguage = normalizeBlogLanguage(language);
 
             const { data, error } = await neon
                 .from('blog_posts')
-                .select(`
-                    id,
-                    slug,
-                    cover_image_url,
-                    published_at,
-                    views_count,
-                    reading_time_minutes,
-                    blog_post_translations!inner(
-                        title,
-                        excerpt,
-                        content,
-                        meta_description
-                    )
-                `)
+                .select(BLOG_ARTICLE_SELECT)
                 .eq('slug', slug)
                 .eq('status', 'published')
                 .eq('blog_post_translations.language_code', normalizedLanguage)
@@ -77,7 +64,7 @@ export class BlogService {
 
     static async getRelatedPosts(postId, language = 'es', limit = 3) {
         try {
-            const normalizedLanguage = language.split('-')[0];
+            const normalizedLanguage = normalizeBlogLanguage(language);
 
             const { data, error } = await neon
                 .from('blog_posts')
@@ -86,6 +73,8 @@ export class BlogService {
                     slug,
                     cover_image_url,
                     published_at,
+                    views_count,
+                    reading_time_minutes,
                     blog_post_translations!inner(
                         title,
                         excerpt

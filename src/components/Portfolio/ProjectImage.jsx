@@ -1,7 +1,7 @@
 import WebsitePreview from './WebsitePreview';
-import ideaGarden from '../../../assets/img/ideaGarden-web.jpg';
-import chilcos from '../../../assets/img/chilcos-web.jpg';
-import bibleBff from '../../../assets/img/biblebff-web.jpg';
+import ideaGarden from '../../../assets/img/ideaGarden-detail.webp';
+import chilcos from '../../../assets/img/chilcos-detail.webp';
+import bibleBff from '../../../assets/img/biblebff-detail.webp';
 import ideaGardenCard from '../../../assets/img/ideaGarden-card.webp';
 import chilcosCard from '../../../assets/img/chilcos-card.webp';
 import bibleBffSmall from '../../../assets/img/biblebff-card-480.webp';
@@ -19,8 +19,8 @@ export default function ProjectImage({ project, detail = false }) {
         <div className={`relative min-w-0 overflow-hidden bg-subtle ${detail ? 'aspect-video rounded-ds-md' : 'aspect-[16/10]'}`}>
             {local ? (
                 <img src={assetUrl(image)} alt={detail ? project.title : ''} loading={detail ? 'eager' : 'lazy'} decoding="async"
-                    srcSet={!detail && project.id === 'project3' ? `${assetUrl(bibleBffSmall)} 480w, ${assetUrl(bibleBffCard)} 800w` : undefined}
-                    sizes={!detail && project.id === 'project3' ? '(min-width: 1280px) 380px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, calc(100vw - 40px)' : undefined}
+                    srcSet={project.id === 'project3' ? `${assetUrl(bibleBffSmall)} 480w, ${assetUrl(bibleBffCard)} 800w${detail ? `, ${assetUrl(bibleBff)} 1600w` : ''}` : undefined}
+                    sizes={project.id === 'project3' ? (detail ? '(min-width: 1024px) 896px, calc(100vw - 64px)' : '(min-width: 1280px) 380px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, calc(100vw - 40px)') : undefined}
                     className={`h-full w-full ${detail ? 'object-contain' : 'object-cover object-center'}`} />
             ) : project.productionLink ? (
                 <WebsitePreview key={project.productionLink} url={project.productionLink} title={project.title} variant={detail ? 'detail' : 'featured'} />

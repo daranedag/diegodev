@@ -10,7 +10,10 @@ export function Link({ to, children, ...props }) {
     if (!to || /^(https?:|mailto:|tel:)/i.test(to)) {
         return <a href={to || undefined} {...props}>{children}</a>;
     }
-    return <NextLink href={to} {...props}>{children}</NextLink>;
+    // Dynamic pages query the backend or validate a session. Avoid speculative
+    // work for links that may never be opened; static routes keep prefetching.
+    const dynamic = /^\/(blog|kanban|places|mtg)(?:\/|$|[?#])/.test(to);
+    return <NextLink href={to} prefetch={dynamic ? false : undefined} {...props}>{children}</NextLink>;
 }
 
 export function useLocation() {
