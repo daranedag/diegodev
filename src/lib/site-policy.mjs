@@ -1,3 +1,5 @@
+import { CASE_PAGE_METADATA } from "./commercial-routes.mjs";
+
 export const SITE_ORIGIN = 'https://www.diegui.dev';
 export const PREVIEW_ORIGIN = 'https://diegodev-git-preview-diego-aranedas-projects.vercel.app';
 export const PRODUCTION_ALIAS = 'diegodev-phi.vercel.app';
@@ -9,6 +11,8 @@ export function isIndexable(env) {
 }
 
 export const PUBLIC_PAGES = {
+    '/services': ['Desarrollo de software a medida en Valdivia', 'Servicios de desarrollo web, aplicaciones fullstack, backend, APIs e integraciones y evolución de software con Diego Araneda.'],
+    ...CASE_PAGE_METADATA.es,
     '/': ['Diego Araneda · Desarrollador fullstack en Valdivia', 'Ingeniero Civil en Informática en Valdivia, Chile, con más de 10 años de experiencia. Conoce mis proyectos de software, trayectoria y formas de contacto.'],
     '/bio': ['Sobre Diego Araneda · Trayectoria profesional', 'Conoce a Diego Araneda, Ingeniero Civil en Informática de Valdivia: su experiencia en desarrollo de software, enfoque profesional e intereses.'],
     '/cv': ['Currículum de Diego Araneda · Ingeniería informática', 'Consulta y descarga el currículum de Diego Araneda: experiencia laboral, formación, certificaciones y habilidades en desarrollo de software.'],
@@ -21,6 +25,8 @@ export const PUBLIC_PAGES = {
 };
 
 export const EN_PUBLIC_PAGES = {
+    '/services': ['Custom software development in Valdivia', 'Web development, fullstack applications, backend, APIs, integrations and software improvement services with Diego Araneda.'],
+    ...CASE_PAGE_METADATA.en,
     '/': ['Diego Araneda — Fullstack Developer in Valdivia', 'Computer science engineer in Valdivia, Chile, with over 10 years of experience. Explore my software projects, career and ways to get in touch.'],
     '/bio': ['About Diego Araneda — Professional Background', 'Meet Diego Araneda, a computer science engineer in Valdivia: his software development experience, professional approach and interests.'],
     '/cv': ['Diego Araneda — Software Engineering CV', 'View and download Diego Araneda’s CV: work experience, education, certifications and software development skills.'],

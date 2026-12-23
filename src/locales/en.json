@@ -29,6 +29,9 @@
         }
     },
     "home": {
+        "servicesTitle": "Custom software development",
+        "servicesIntro": "Websites, fullstack applications, APIs, integrations and improvements to existing systems from Valdivia, Chile.",
+        "servicesLink": "Explore my services",
         "aboutTitle": "Technology with a human perspective",
         "readBio": "More about me",
         "about": "Computer Science Engineer with over ten years of experience creating innovative digital solutions. My approach combines the logic of code with a human perspective, always seeking to improve user experience and product quality. I believe the best technology emerges from collaborative work, honest communication, and a constant desire to learn and improve.",
@@ -50,6 +53,7 @@
         "copyright": "© {{year}} DieGui DeV. All rights reserved."
     },
     "header": {
+        "services": "Services",
         "home": "Home",
         "homeLabel": "DieGui DeV, home",
         "skipContent": "Skip to content",
@@ -344,6 +348,8 @@
         "home": "Return to Home"
     },
     "portfolio": {
+        "caseLink": "View project",
+        "caseOf": "View project details for {{title}}",
         "filterLabel": "Filter projects by type",
         "types": {
             "all": "All",

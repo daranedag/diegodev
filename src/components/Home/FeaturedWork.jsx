@@ -1,21 +1,23 @@
-import { Link } from '@/navigation';
+import { Link, useLocation } from '@/navigation';
 import { ArrowRightIcon, ArrowUpRightIcon } from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
 import ProjectImage from '../Portfolio/ProjectImage';
 import ProjectBadge from '../Portfolio/ProjectBadge';
 import { Badge } from '../ui';
 import { getProjects } from '../../data/projects';
+import { projectPath } from '../../lib/commercial-routes.mjs';
 const ProjectCard = ({ project, featured = false }) => {
     const { t } = useTranslation();
+    const { localizedRouting } = useLocation();
+    const detailPath = localizedRouting && projectPath(project.id);
+    const CardLink = detailPath ? Link : 'a';
 
     return (
         <article className={featured ? 'min-w-0 sm:col-span-2 lg:col-span-3' : 'min-w-0'}>
-            <a
-                href={project.productionLink}
-                target="_blank"
-                rel="noopener noreferrer"
+            <CardLink
+                {...(detailPath ? { to: detailPath } : { href: project.productionLink, target: '_blank', rel: 'noopener noreferrer' })}
                 className={`group grid h-full overflow-hidden rounded-ds-lg border border-line bg-panel text-ink no-underline transition-colors hover:border-brand focus-visible:border-brand ${featured ? 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center' : 'grid-rows-[auto_1fr]'}`}
-                aria-label={t('work.visitProject', { title: project.title })}
+                aria-label={t(detailPath ? 'portfolio.caseOf' : 'work.visitProject', { title: project.title })}
             >
                 <ProjectImage project={project} />
                 <div className={`flex min-w-0 flex-col items-start ${featured ? 'gap-4 p-6 sm:p-8 lg:p-10' : 'gap-3 p-5 sm:p-6'}`}>
@@ -32,11 +34,11 @@ const ProjectCard = ({ project, featured = false }) => {
                         </ul>
                     )}
                     <span className="mt-auto inline-flex min-h-[44px] items-center gap-2 pt-2 text-sm font-semibold text-brand">
-                        {t('work.visitWebsite')}
-                        <ArrowUpRightIcon className="h-4 w-4" aria-hidden="true" />
+                        {t(detailPath ? 'portfolio.caseLink' : 'work.visitWebsite')}
+                        {detailPath ? <ArrowRightIcon className="h-4 w-4" aria-hidden="true" /> : <ArrowUpRightIcon className="h-4 w-4" aria-hidden="true" />}
                     </span>
                 </div>
-            </a>
+            </CardLink>
         </article>
     );
 };

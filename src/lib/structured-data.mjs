@@ -1,5 +1,7 @@
 import { blogPath, PUBLIC_PAGES, EN_PUBLIC_PAGES, localizedPath, safeHttpUrl, SITE_ORIGIN } from './site-policy.mjs';
 import { getProjects } from '../data/projects.js';
+import { commercialCopy, caseStudy } from './commercial-content.mjs';
+import { projectPath } from './commercial-routes.mjs';
 import es from '../locales/es.json' with { type: 'json' };
 import en from '../locales/en.json' with { type: 'json' };
 
@@ -40,6 +42,18 @@ function list(items) {
     return { '@type': 'ItemList', numberOfItems: items.length, itemListElement: items.map((item, i) => ({ '@type': 'ListItem', position: i + 1, item })) };
 }
 
+function projectEntity(project, language) {
+    const path = projectPath(project.id);
+    return {
+        '@type': project.id === 'project6' ? 'SoftwareApplication' : 'CreativeWork',
+        '@id': absolute(path) + '#project',
+        name: project.title, description: project.description,
+        ...(safeHttpUrl(project.productionLink) ? { url: safeHttpUrl(project.productionLink) } : {}),
+        subjectOf: ref(absolute(localizedPath(path, language)) + '#webpage'),
+        ...(project.id === 'project6' ? { creator: personReference(language) } : {}),
+    };
+}
+
 const gameKeys = {
     '/games/wordle': 'wordle',
     '/games/arrow-cube': 'arrowCube',
@@ -60,13 +74,26 @@ export function publicPageGraph(path, { portrait = '', posts = [], language = 'e
     if (path === '/cv') return graph({ ...page(path, 'WebPage', name, description, language), about: personReference(language) });
     if (path === '/portfolio') {
         const projects = getProjects(key => key.split('.').reduce((value, part) => value?.[part], locale(language)));
-        const items = projects.map(project => ({
-            '@type': project.id === 'project6' ? 'SoftwareApplication' : 'CreativeWork',
-            name: project.title, description: project.description,
-            ...(safeHttpUrl(project.productionLink) ? { url: safeHttpUrl(project.productionLink) } : {}),
-            ...(project.id === 'project6' ? { creator: personReference(language) } : {}),
-        }));
+        const items = projects.map(project => projectEntity(project, language));
         return graph({ ...page(path, 'CollectionPage', name, description, language), mainEntity: list(items) });
+    }
+    if (path === '/services') {
+        const services = commercialCopy(language).areas.map(area => ({
+            '@type': 'Service', '@id': absolute('/services') + '#' + area.id,
+            url: absolute(localizedPath('/services', language)) + '#' + area.id,
+            name: area.name, description: area.description, provider: personReference(language),
+        }));
+        return graph({ ...page(path, 'CollectionPage', name, description, language), mainEntity: list(services) });
+    }
+    if (path.startsWith('/portfolio/')) {
+        const project = caseStudy(path.slice('/portfolio/'.length), language);
+        if (!project) return null;
+        const entity = projectEntity(project, language);
+        const breadcrumbs = {
+            '@type': 'BreadcrumbList', '@id': absolute(localizedPath(path, language)) + '#breadcrumb',
+            itemListElement: [['/', locale(language).header.home], ['/portfolio', locale(language).header.portfolio], [path, project.title]].map(([href, name], index) => ({ '@type': 'ListItem', position: index + 1, name, item: absolute(localizedPath(href, language)) })),
+        };
+        return graph({ ...page(path, 'WebPage', name, description, language), mainEntity: ref(entity['@id']), breadcrumb: ref(breadcrumbs['@id']) }, entity, breadcrumbs);
     }
     if (path === '/blog') {
         const items = (Array.isArray(posts) ? posts : []).flatMap(post => {

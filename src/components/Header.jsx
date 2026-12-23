@@ -16,6 +16,7 @@ import { isPrivatePage, languageSwitchPath, unlocalizedPath } from '../lib/site-
 
 const publicLinks = [
     { label: 'header.home', to: '/' },
+    { label: 'header.services', to: '/services', nextOnly: true },
     { label: 'header.portfolio', to: '/portfolio' },
     { label: 'header.bio', to: '/bio' },
     { label: 'header.cv', to: '/cv' },
@@ -134,7 +135,7 @@ const Header = ({ isDark, toggleTheme, alternateAvailable = true }) => {
                     </Link>
 
                     <nav className="hidden items-center gap-0.5 xl:flex" aria-label={t('header.mainNavigation')}>
-                        {publicLinks.map(item => (
+                        {publicLinks.filter(item => !item.nextOnly || localizedRouting).map(item => (
                             <Link key={item.to} to={item.to} aria-current={isCurrent(pathname, item.to) ? 'page' : undefined} className={navClass(isCurrent(pathname, item.to))}>{t(item.label)}</Link>
                         ))}
                         <DesktopDisclosure id="desktop-games" label={t('header.games')} links={gameLinks} pathname={pathname} open={openDropdown === 'games'} setOpen={value => setOpenDropdown(value ? 'games' : null)} />
@@ -164,7 +165,7 @@ const Header = ({ isDark, toggleTheme, alternateAvailable = true }) => {
 
                 <div id="mobile-navigation" hidden={!mobileOpen} className="max-h-[calc(100dvh-72px)] overflow-y-auto overscroll-contain border-t border-line pb-5 pt-3 xl:hidden">
                     <nav aria-label={t('header.mainNavigation')} className="space-y-1">
-                        <NavItems links={publicLinks} pathname={pathname} onSelect={closeMobile} mobile />
+                        <NavItems links={publicLinks.filter(item => !item.nextOnly || localizedRouting)} pathname={pathname} onSelect={closeMobile} mobile />
                         <button type="button" aria-expanded={mobileGames} aria-controls="mobile-games" onClick={() => setMobileGames(value => !value)} className={`flex min-h-[48px] w-full items-center gap-2 rounded-ds-md px-3 py-2 text-left text-base font-semibold ${gameLinks.some(link => isCurrent(pathname, link.to)) ? 'bg-brand-soft text-brand' : 'text-ink hover:bg-subtle'}`}>
                             <PuzzlePieceIcon className="h-5 w-5 text-brand" aria-hidden="true" />
                             <span className="flex-1">{t('header.games')}</span>

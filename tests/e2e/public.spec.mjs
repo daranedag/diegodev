@@ -17,6 +17,19 @@ test('homepage renders, exposes noindex and has no horizontal scroll', async ({ 
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });
 
+test('commercial content is discoverable and fits the viewport', async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.goto('/');
+    await page.locator('main a[href="/services"]').click();
+    await expect(page).toHaveURL('/services');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    await page.locator('main a[href="/portfolio/menupro"]').click();
+    await expect(page).toHaveURL('/portfolio/menupro');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('MenuPro');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+});
+
 test('language and theme persist on reload', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'es');

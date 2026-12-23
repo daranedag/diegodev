@@ -29,6 +29,9 @@
         }
     },
     "home": {
+        "servicesTitle": "Desarrollo de software a medida",
+        "servicesIntro": "Sitios web, aplicaciones fullstack, APIs, integraciones y mejora de sistemas existentes desde Valdivia, Chile.",
+        "servicesLink": "Conocer mis servicios",
         "aboutTitle": "Tecnología con una mirada humana",
         "readBio": "Más sobre mí",
         "about": "Ingeniero Civil en Informática con más de diez años de experiencia en la creación de soluciones digitales innovadoras. Mi enfoque combina la lógica del código con una mirada humana, buscando siempre mejorar la experiencia del usuario y la calidad del producto. Creo que la mejor tecnología surge del trabajo colaborativo, la comunicación honesta y el deseo constante de aprender y mejorar.",
@@ -50,6 +53,7 @@
         "copyright": "© {{year}} DieGui DeV. Todos los derechos reservados."
     },
     "header": {
+        "services": "Servicios",
         "home": "Inicio",
         "homeLabel": "DieGui DeV, inicio",
         "skipContent": "Saltar al contenido",
@@ -344,6 +348,8 @@
         "home": "Volver al Inicio"
     },
     "portfolio": {
+        "caseLink": "Ver ficha",
+        "caseOf": "Ver ficha de {{title}}",
         "filterLabel": "Filtrar proyectos por tipo",
         "types": {
             "all": "Todos",

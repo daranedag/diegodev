@@ -7,6 +7,39 @@ import { localizedPath, languageAlternates, languageSwitchPath, EN_PUBLIC_PAGES 
 import { localizedSitemap } from '../src/lib/localized-sitemap.mjs';
 import { blogTranslationOperation, matchingArticleSeed } from '../src/lib/blog-list.mjs';
 import { validateOperation } from '../src/server/data-policy.mjs';
+import { commercialCopy, commercialProjects, caseStudy } from '../src/lib/commercial-content.mjs';
+import { CASE_SLUGS, CASE_PAGE_METADATA } from '../src/lib/commercial-routes.mjs';
+
+test('commercial SSR registry, sitemap and graphs describe the same bilingual services and projects', () => {
+    const entries = localizedSitemap();
+    for (const language of ['es', 'en']) {
+        const items = find(publicPageGraph('/services', { language }), 'CollectionPage').mainEntity.itemListElement.map(entry => entry.item);
+        assert.equal(items.length, 4);
+        for (const [i, area] of commercialCopy(language).areas.entries()) {
+            assert.equal(items[i].name, area.name);
+            assert.equal(items[i].description, area.description);
+            assert.equal(items[i].url, SITE_ORIGIN + localizedPath('/services', language) + '#' + area.id);
+            assert.equal(items[i].provider['@id'], PERSON_ID);
+        }
+        for (const project of commercialProjects(language)) {
+            assert.equal(project.slug, CASE_SLUGS[project.id]);
+            assert.equal(CASE_PAGE_METADATA[language][project.path][1], project.description);
+            const url = SITE_ORIGIN + localizedPath(project.path, language);
+            const marked = publicPageGraph(project.path, { language });
+            const entity = nodes(marked).find(node => node['@id'] === SITE_ORIGIN + project.path + '#project');
+            assert.equal(entity.name, project.title);
+            assert.equal(entity.description, project.description);
+            assert.equal(Boolean(entity.creator), project.id === 'project6');
+            assert.equal(entity.subjectOf['@id'], url + '#webpage');
+            assert.equal(find(marked, 'BreadcrumbList').itemListElement.at(-1).item, url);
+            assert.ok(entries.some(entry => entry.url === url && entry.alternates.languages.en === SITE_ORIGIN + localizedPath(project.path, 'en')));
+            assert.ok(!/aggregateRating|offers|review/.test(serializeJsonLd(marked)));
+        }
+        assert.ok(!serializeJsonLd(publicPageGraph('/services', { language })).includes('FAQPage'));
+    }
+    assert.equal(caseStudy('missing'), null);
+    assert.equal(publicPageGraph('/portfolio/missing'), null);
+});
 
 const nodes = data => data['@graph'];
 const find = (data, type) => nodes(data).find(node => node['@type'] === type);

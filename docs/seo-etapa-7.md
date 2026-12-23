@@ -113,3 +113,26 @@ Validación 7.3: 59/59 pruebas Node (incluyendo las cuatro nuevas; estas tambié
 Referencias oficiales: https://developers.google.com/search/docs/specialty/international/localized-versions ; https://developers.google.com/search/docs/specialty/international/managing-multi-regional-sites ; https://nextjs.org/docs/app/api-reference/file-conventions/route-groups . El marcado no garantiza visibilidad, ranking ni citas de IA.
 
 Validación 7.4: 62/62 pruebas Node, `next typegen` y TypeScript sin errores, y 23/23 pruebas Playwright (16 escritorio, 7 móvil) contra Next.js de desarrollo en la copia aislada con datos simulados, incluida imagen EN de 1200×630. Una primera ejecución fría agotó el tiempo al compilar rutas y otra comparación exigía una barra final que Next elimina de la URL raíz equivalente; se normalizó la comparación y la suite completa pasó. El build Turbopack aislado volvió a fallar exclusivamente al crear la junction interna de JSDOM (acceso denegado, error de Windows 5); confirmar `pnpm run build:next` y `pnpm run test:e2e` contra `next start` en el entorno habitual/CI antes de publicar. No hay cambios en el lockfile, base de datos o producción, ni commit/push.
+
+## 7.5 - Contenido comercial, evidencia profesional y AEO/GEO
+
+- Nueva página de servicios `/services` y `/en/services` con cuatro líneas (desarrollo web/frontend, aplicaciones fullstack, backend/API/integraciones y evolución de software), ejemplos, proceso de colaboración, seis preguntas y respuestas visibles y contacto por el correo público existente. No se habilitan formularios, rastreadores ni nuevos servicios externos.
+- Seis fichas estáticas de proyectos en `/portfolio/:slug` y `/en/portfolio/:slug`: menupro, idea-garden, chilcos, bible-bff, simbionte-joyas y posada-del-hechicero. Contexto, alcance documentado, tecnologías ya publicadas, imágenes locales disponibles, sitio del proyecto y enlaces a servicios y CV/biografía. No se añaden métricas, reseñas, precios, plazos garantizados ni testimonios. MenuPro se limita a la descripción pública de su propio lanzamiento SaaS; completar su ficha cuando se disponga de material verificable. Los textos son propuestas editoriales para revisión por Diego, no entrevistas ni resultados de búsquedas de clientes.
+- Inicio, encabezado y pie enlazan servicios; el inicio enlaza cada ficha y el portafolio conserva sus detalles y enlaces externos existentes. Las nuevas rutas pertenecen a Next.js; el frontend Vite heredado conserva sus enlaces anteriores. Se agregan 14 URLs al catálogo público (7 por idioma), con canonical local, hreflang recíproco, sitemap, selector de idioma, Open Graph, redirecciones de alias y política noindex en preview. Un slug desconocido responde 404.
+- JSON-LD de servicios: `CollectionPage` con lista de cuatro `Service` y proveedor Person estable. Cada ficha describe la misma entidad que el portafolio, con `BreadcrumbList`; MenuPro es la única aplicación marcada como producto propio. No `FAQPage`: las preguntas se muestran como contenido útil en HTML, sin buscar un resultado enriquecido que Google retiró en 2026. No se añade llms.txt ni se cambian robots, políticas de entrenamiento o indexación.
+- El objetivo de AEO/GEO es facilitar que buscadores y sistemas de respuestas puedan identificar el profesional, entender qué ofrece y relacionar afirmaciones con ejemplos reales. No hay garantía de posicionamiento o citas de IA ni se ha medido tráfico.
+
+### Backlog editorial (no publicar automáticamente)
+
+| Tema propuesto | Evidencia a preparar |
+|---|---|
+| ¿Qué considerar al presupuestar una aplicación web? | Factores reales de alcance; ejemplos anonimizados, sin tarifas inventadas. |
+| Cuándo elegir un sitio institucional o una aplicación fullstack | Comparación de necesidades y experiencia en Chilcos/Posada. |
+| Migrar React/Vite a Next.js | Experiencia propia de diegui.dev, problemas y decisiones verificadas. |
+| Qué es una API y cuándo la necesita una empresa | Ejemplos técnicos propios sin exponer datos de clientes. |
+| Cómo proteger una aplicación web desde el inicio | Decisiones comprobadas de autenticación, CI y respaldos, sin credenciales. |
+| Lecciones del lanzamiento de un SaaS propio | Historia de MenuPro revisada por Diego, con capturas y datos que decida hacer públicos. |
+
+Tras publicar, comprobar las nuevas URLs con inspección de URL de Search Console, sitemap y Schema.org Validator. Revisar impresiones y consultas reales antes de ampliar páginas o contenido. Referencias: https://developers.google.com/search/docs/fundamentals/ai-optimization-guide ; https://developers.google.com/search/updates ; https://schema.org/Service .
+
+Validación 7.5: 63/63 pruebas Node (8/8 de SEO), generación de tipos y TypeScript correctos. Las tres nuevas pruebas Playwright pasaron y la ejecución completa de 26 pruebas contra Next.js de desarrollo/webpack con upstream simulado finalizó con estado `passed` (sin fallos). Pendientes el build Turbopack y las pruebas contra next start en CI, por la restricción de junction de JSDOM observada en las etapas anteriores, y la revisión editorial y visual de las fichas en preview. Sin cambios de dependencias, lockfile, Neon o producción; no se hizo commit, push ni despliegue.
